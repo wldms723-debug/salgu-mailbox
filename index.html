@@ -1507,7 +1507,7 @@ textarea.input{
       var timer = null;
       if (typeof AbortController !== 'undefined') {
         controller = new AbortController();
-        timer = window.setTimeout(function () { controller.abort(); }, 20000);
+        timer = window.setTimeout(function () { controller.abort(); }, 60000);
       }
 
       var opts = {
@@ -1585,9 +1585,13 @@ textarea.input{
     sendLetter(payload).then(function () {
       setSubmitting(false);
       showDoneView(payload.nickname);
-    }).catch(function () {
+    }).catch(function (err) {
       setSubmitting(false);
-      showErr(formAlert, '편지를 보내지 못했어요. 인터넷 연결을 확인하시고 다시 한 번 눌러 주세요.');
+      if (err && err.name === 'AbortError') {
+        showErr(formAlert, '전송 확인이 조금 늦어지고 있어요. 이미 접수되었을 수 있으니 잠시 후에도 걱정되시면 다시 남겨 주세요.');
+      } else {
+        showErr(formAlert, '편지를 보내지 못했어요. 인터넷 연결을 확인하시고 다시 한 번 눌러 주세요.');
+      }
       scrollToEl(formAlert);
     });
   });
