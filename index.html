@@ -19,8 +19,8 @@
 
 <style>
 /* ==========================================================================
-   살구 광장 — 외부 공유용 살구 우체통 v2.4 (라이브 · wldms723-debug/salgu-mailbox)
-   · GitHub Pages 라이브 운영용 (index.html + assets/).
+   살구 광장 v2.6 — 살구 우체통 외부 공유용 라이브 (wldms723-debug/salgu-mailbox)
+   · 기존 라이브 페이지(work/salgu-mailbox-public/index.html)는 건드리지 않음.
    · 모바일 390×844 우선, PC에서는 420px 카드로 중앙 정렬.
    · 광장(plaza) / 글목록(list) 두 뷰 + 질문 팝업 + 질문 작성 시트.
    · 폼 검증·정보통신망법 분리 동의·60초 타임아웃 로직은 기존 우체통 그대로 계승.
@@ -28,6 +28,9 @@
      (20×24 도트 SVG 조합, 시드 이웃 10명 전원 사람 캐릭터, 자유 헤어 색 피커 포함)
    · v2.4: 중앙 우체통+게시판 랜드마크 · 아담하게 산책하는 살구언니(🍑 이름표·환영 말풍선)
      · 시드 질문 0개(빈 광장/빈 게시판) · 살구언니 답장(답변·답변 시각) 표시 + 시트 GET 불러오기 훅
+   · v2.5: 상단 슬림 픽셀 배너(헤더 바로 아래 · BANNER_URL 상수)
+     · 마감된 자료 FAQ 고정 안내 — 나무 게시판 맨 위 카드 + 질문 작성 시트 접이식 칩
+     · 배너가 생겨도 390×844 한 화면에 광장이 꽉 차도록 stage 폭을 높이에 맞춰 자동 축소
    ========================================================================== */
 
 :root{
@@ -53,6 +56,9 @@
   --chip-quiet-bg: #F6E8CE;
   --chip-line: #D2B78D;
   --font: 'Galmuri11', 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
+  /* v2.5: 상단 고정 크롬(상단바 57 + 슬림 배너 36 + safe-area) — 광장 높이 계산용 */
+  --banner-h: 36px;
+  --chrome-h: calc(57px + var(--banner-h) + env(safe-area-inset-top));
 }
 
 *, *::before, *::after{ box-sizing: border-box; }
@@ -132,11 +138,68 @@ img{ -webkit-user-drag: none; }
   border-color: var(--ink);
 }
 
+/* ------------------------------------------------- v2.5 상단 슬림 픽셀 배너
+   헤더 바로 아래 1줄(36px) compact bar · 항상 보임(닫기 없음)
+   · 크림→노랑 그라데이션 + 살구빛 도트 패턴 + 도트 테두리
+   · 링크는 스크립트 상단 BANNER_URL 상수(시안 placeholder: https://litt.ly/) */
+.top-banner{
+  display: block;
+  position: relative;
+  z-index: 55;
+  background:
+    radial-gradient(#EFC26B 1.25px, transparent 1.35px) 0 0 / 8px 8px,
+    linear-gradient(180deg, #FFF7DE 0%, #FFE9A9 100%);
+  border-bottom: 3px dotted #C48A2C;
+  box-shadow: 0 2px 0 rgba(74, 46, 43, .14);
+  color: var(--ink);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.top-banner::before{
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 3px;
+  background: repeating-linear-gradient(90deg, #FFD978 0 6px, #FFEFA8 6px 12px);
+  pointer-events: none;
+}
+.top-banner-inner{
+  max-width: 660px;
+  margin: 0 auto;
+  /* 배너 전체 높이(--banner-h) = inner 33 + 도트 테두리 3 */
+  min-height: calc(var(--banner-h) - 3px);
+  padding: 3px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -.1px;
+  white-space: nowrap;
+}
+.top-banner .banner-badge{ flex: none; font-size: 14px; line-height: 1; transform: translateY(-1px); }
+.top-banner .banner-text{ overflow: hidden; text-overflow: ellipsis; }
+.top-banner .banner-arrow{ flex: none; display: inline-block; animation: bannerNudge 1.7s ease-in-out infinite; }
+.top-banner:hover .banner-text{ text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+.top-banner:active{ filter: brightness(.97); }
+@keyframes bannerNudge{
+  0%, 100%{ transform: translateX(0); }
+  50%{ transform: translateX(3px); }
+}
+@media (max-width: 350px){
+  .top-banner-inner{ font-size: 11.5px; gap: 4px; padding-left: 8px; padding-right: 8px; }
+}
+
 /* -------------------------------------------------------------------- 광장 */
 .view-plaza{ padding: 0; }
 .stage{
   position: relative;
   width: 100%;
+  /* v2.5: 배너가 들어가도 390×844 한 화면에 꽉 차도록 높이 기준으로 폭 제한(비율 유지) */
+  max-width: calc((100dvh - var(--chrome-h)) * .5);
+  margin: 0 auto;
   aspect-ratio: 390 / 780;
   overflow: hidden;
   container-type: inline-size;
@@ -306,6 +369,19 @@ img{ -webkit-user-drag: none; }
   animation: badgeNudge 2.6s ease-in-out infinite;
 }
 .obj-board .obj-badge{ background: var(--accent-soft); }
+/* v2.6: 광장 위쪽 양옆 도트 부스 — 🏪 살구 상점(왼쪽) · 🔔 알림 센터(오른쪽) */
+.booth-shop{ left: 15.4%; top: 10.0%; width: 16.4cqw; }
+.booth-alert{ left: 84.6%; top: 9.64%; width: 15.4cqw; }
+.booth-shop .obj-badge{ background: #FFD9B0; }
+.booth-alert .obj-badge{ background: #DCEBFF; }
+.obj-badge.booth-badge{
+  margin-top: .6cqw;
+  padding: .75cqw 1.7cqw;
+  font-size: 2.6cqw;
+  gap: .4cqw;
+  animation-duration: 2.9s;
+}
+.booth-alert .obj-badge.booth-badge{ animation-delay: .9s; }
 @keyframes badgeNudge{
   0%, 100%{ transform: translateY(0); }
   50%{ transform: translateY(-.55cqw); }
@@ -551,6 +627,71 @@ img{ -webkit-user-drag: none; }
   color: var(--ink-soft);
 }
 .board-sub b{ color: #B2573B; }
+/* v2.5: 마감된 자료 FAQ — 게시판 맨 위 고정 안내 카드 (v2.6: 도트 패턴 빼고 깔끔한 크림색 #FFFDF7) */
+.board-faq{
+  position: relative;
+  margin: 0 0 13px;
+  padding: 12px 12px 11px;
+  background: #FFFDF7;
+  border: 2.5px solid var(--ink);
+  border-radius: 9px;
+  box-shadow: 3px 3px 0 rgba(74, 46, 43, .28);
+}
+.board-faq::before{
+  content: "";
+  position: absolute;
+  left: 12px; top: -4px;
+  width: 34px; height: 8px;
+  background: var(--accent-soft);
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  transform: rotate(-2deg);
+}
+.board-faq-title{
+  margin: 0 0 5px;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: .1px;
+  color: var(--ink);
+}
+.board-faq-text{
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.62;
+  color: var(--ink-soft);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+/* v2.6: 게시판 FAQ 본문 끝 — 블로그 자료집 208p 작은 링크 */
+.board-faq-link{
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 8px;
+  padding: 3px 9px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #8A4B12;
+  background: #FFE9BE;
+  border: 1.5px solid #D69A3E;
+  border-radius: 999px;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.board-faq-link:hover{ text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 2px; }
+.board-faq-link:active{ transform: translate(1px, 1px); }
+.sheet-faq-body .faq-link{
+  display: inline-block;
+  margin-top: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #8A4B12;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 2px;
+}
 .search-wrap{ position: relative; }
 .search-input{
   display: block;
@@ -975,6 +1116,45 @@ img{ -webkit-user-drag: none; }
   color: var(--ink-soft);
 }
 .form-intro b{ color: var(--ink); }
+/* v2.5: 작성 시트 안 '지난 무료 자료' 접이식 FAQ 칩 */
+.sheet-faq{ margin: 0 0 12px; }
+.sheet-faq-btn{
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  min-height: 38px;
+  padding: 5px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink);
+  text-align: left;
+  background: #FFF4D2;
+  border: 2px dotted var(--ink);
+  border-radius: 999px;
+  box-shadow: 2px 2px 0 rgba(74, 46, 43, .18);
+  -webkit-tap-highlight-color: transparent;
+}
+.sheet-faq-btn[aria-expanded="true"]{ border-style: solid; background: var(--accent-soft); }
+.sheet-faq-btn:active{ transform: translate(1px, 1px); box-shadow: none; }
+.sheet-faq-chev{ flex: none; font-size: 11px; line-height: 1; }
+.sheet-faq-body{
+  margin: 7px 0 0;
+  padding: 10px 11px;
+  font-size: 12.5px;
+  line-height: 1.62;
+  color: var(--ink-soft);
+  background: var(--paper);
+  border: 2px dotted var(--chip-line);
+  border-radius: 8px;
+  animation: faqDrop .16s ease-out;
+}
+.sheet-faq-body p{ margin: 0; word-break: keep-all; overflow-wrap: anywhere; }
+@keyframes faqDrop{
+  0%{ transform: translateY(-4px); opacity: 0; }
+  100%{ transform: translateY(0); opacity: 1; }
+}
 .letter-card{
   position: relative;
   margin: 0;
@@ -1433,11 +1613,143 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
 .result-btns{ display: flex; flex-direction: column; gap: 9px; }
 .result-btns .btn{ width: 100%; }
 
+/* ==================================================== v2.6 🏪 살구 상점 시트 (도트 팝업) */
+.shop-sheet{
+  background:
+    radial-gradient(#F0E0C2 1.3px, transparent 1.4px) 0 0 / 10px 10px,
+    var(--cream-2);
+}
+.shop-sheet .sheet-head{ border-bottom: 0; padding-bottom: 6px; }
+.shop-awning{
+  flex: none;
+  height: 15px;
+  border-top: 2.5px solid var(--ink);
+  border-bottom: 2.5px dashed #C48A2C;
+  background: repeating-linear-gradient(90deg, #FFB47E 0 18px, #FFF4E0 18px 36px);
+}
+.shop-intro{
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-soft);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.shop-intro b{ color: var(--ink); }
+.shop-list{ list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.shop-item{
+  position: relative;
+  padding: 11px 11px 10px;
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 9px;
+  box-shadow: 3px 3px 0 rgba(74, 46, 43, .28);
+}
+.shop-top{ display: flex; align-items: flex-start; gap: 9px; }
+.shop-thumb{
+  flex: none;
+  width: 42px; height: 42px;
+  display: grid; place-items: center;
+  font-size: 22px; line-height: 1;
+  background: #FFF1D8;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: 1.5px 1.5px 0 rgba(74, 46, 43, .25);
+}
+.shop-info{ min-width: 0; flex: 1 1 auto; }
+.shop-name{ margin: 1px 0 0; font-size: 14.5px; font-weight: 700; line-height: 1.35; color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
+.shop-desc{ margin: 2px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--ink-soft); word-break: keep-all; overflow-wrap: anywhere; }
+.shop-foot{ margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.shop-price{ display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 6px; margin: 0; line-height: 1.2; }
+.shop-price .price-was{ font-size: 12px; color: var(--ink-faint); text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.shop-price .price-arrow{ font-size: 12px; color: var(--ink-faint); }
+.shop-price .price-now{ font-size: 16.5px; font-weight: 700; color: #D0453A; letter-spacing: .2px; }
+.shop-price .price-free{ font-size: 16px; font-weight: 700; color: #2F7D32; letter-spacing: .3px; }
+.shop-go{
+  flex: none;
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 13px;
+  gap: 3px;
+  box-shadow: 2.5px 2.5px 0 var(--ink);
+}
+.shop-go:active{ box-shadow: 1px 1px 0 var(--ink); }
+.shop-go.is-free{ background: #DFF3D2; }
+.shop-cta{
+  margin-top: 12px;
+  padding: 11px 12px 12px;
+  background: #FFF4D2;
+  border: 2px dotted var(--ink);
+  border-radius: 9px;
+  text-align: center;
+}
+.shop-cta-text{ margin: 0 0 8px; font-size: 12px; line-height: 1.55; color: var(--ink-soft); word-break: keep-all; }
+.shop-cta-text b{ color: var(--ink); }
+.shop-alert-btn{ width: 100%; min-height: 46px; font-size: 14px; background: #FFE9BE; }
+
+/* ==================================================== v2.6 🔔 챌린지 모집 오픈 알림 시트 */
+.alert-sheet{
+  background:
+    radial-gradient(#E9E0CB 1.3px, transparent 1.4px) 0 0 / 10px 10px,
+    var(--cream-2);
+}
+.alert-intro{
+  margin: 0 0 4px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--ink-soft);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.alert-intro b{ color: var(--ink); }
+.alert-picks{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 2px; }
+.alert-pick{ position: relative; display: block; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.alert-pick input{ position: absolute; top: 10px; left: 10px; width: 1px; height: 1px; margin: 0; opacity: 0; }
+.ap-body{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 68px;
+  padding: 7px 4px 6px;
+  text-align: center;
+  background: var(--cream-2);
+  border: 2.5px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: 2.5px 2.5px 0 rgba(74, 46, 43, .26);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink);
+  transition: transform .1s ease;
+}
+.alert-pick .ap-emoji{ font-size: 19px; line-height: 1.15; }
+.alert-pick .ap-body b{ font-size: 13.5px; }
+.alert-pick .ap-sub{ font-size: 10.5px; font-weight: 700; color: var(--ink-soft); }
+.alert-pick input:checked + .ap-body{ background: var(--accent); box-shadow: 1.5px 1.5px 0 var(--ink); }
+.alert-pick input:checked + .ap-body .ap-sub{ color: var(--ink); }
+.alert-pick input:checked + .ap-body::after{
+  content: "✓";
+  position: absolute;
+  top: -7px; right: -5px;
+  width: 20px; height: 20px;
+  display: grid; place-items: center;
+  font-size: 11px; font-weight: 700; line-height: 1;
+  color: var(--badge-text);
+  background: var(--badge-bg);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+.alert-pick input:focus-visible + .ap-body{ outline: 3px dashed var(--ink); outline-offset: 2px; }
+.alert-pick:active .ap-body{ transform: translate(1px, 1px); }
+.alert-sheet .field{ margin-top: 12px; }
+
 /* ---------------------------------------------------------------- 반응형(PC) */
 @media (min-width: 560px){
   .view-plaza{ padding: 14px 14px 24px; }
   .stage{
-    max-width: 420px;
+    max-width: min(420px, calc((100dvh - var(--chrome-h) - 38px) * .5));
     margin: 0 auto;
     border: 3px solid var(--ink);
     border-radius: 16px;
@@ -1466,6 +1778,17 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
     </nav>
   </div>
 </header>
+
+<!-- ============================= v2.6 상단 슬림 픽셀 배너 (헤더 바로 아래 36px) — 최종 확정 =============================
+     · 1줄 compact bar · 닫기 버튼 없이 항상 보여요.
+     · 링크 → 살구집 자료 모음(salgu-zip, ?from=salgu-plaza) · 문구 → "📢 살구집 자료 모음 · 챌린지 알림 보러 가기 →" -->
+<a class="top-banner" id="topBanner" href="https://salgu-zip.netlify.app/?from=salgu-plaza" target="_blank" rel="noopener noreferrer" aria-label="살구집 자료 모음 · 챌린지 알림 보러 가기 (새 창)">
+  <span class="top-banner-inner">
+    <span class="banner-badge" aria-hidden="true">📢</span>
+    <span class="banner-text" id="bannerText">살구집 자료 모음 · 챌린지 알림 보러 가기</span>
+    <span class="banner-arrow" aria-hidden="true">→</span>
+  </span>
+</a>
 
 <main id="app">
   <!-- ================================================================ 광장 뷰 -->
@@ -1548,6 +1871,18 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
           </svg>
           <span class="obj-badge">📋 게시판</span>
         </button>
+
+        <!-- v2.6 왼쪽 위: 살구 상점 도트 부스 (살구/크림 줄무늬 천막) -->
+        <button type="button" class="plaza-obj booth-shop" id="shopBoothBtn" aria-label="살구 상점 — 자료집·웨딩 패키지 구경하기">
+          <svg class="obj-svg booth-svg" viewBox="0 0 80 76" aria-hidden="true" shape-rendering="crispEdges"><rect x="30" y="2" width="20" height="2" fill="#4A2E2B"/><rect x="26" y="4" width="4" height="2" fill="#4A2E2B"/><rect x="30" y="4" width="4" height="2" fill="#FFF6E2"/><rect x="34" y="4" width="8" height="2" fill="#FFD9B4"/><rect x="42" y="4" width="8" height="2" fill="#FFF6E2"/><rect x="50" y="4" width="4" height="2" fill="#4A2E2B"/><rect x="22" y="6" width="4" height="2" fill="#4A2E2B"/><rect x="26" y="6" width="8" height="2" fill="#FFF6E2"/><rect x="34" y="6" width="8" height="2" fill="#FFB47E"/><rect x="42" y="6" width="8" height="2" fill="#FFF6E2"/><rect x="50" y="6" width="4" height="2" fill="#FFB47E"/><rect x="54" y="6" width="4" height="2" fill="#4A2E2B"/><rect x="18" y="8" width="4" height="2" fill="#4A2E2B"/><rect x="22" y="8" width="4" height="2" fill="#FFB47E"/><rect x="26" y="8" width="8" height="2" fill="#FFF6E2"/><rect x="34" y="8" width="8" height="2" fill="#FFB47E"/><rect x="42" y="8" width="8" height="2" fill="#FFF6E2"/><rect x="50" y="8" width="8" height="2" fill="#FFB47E"/><rect x="58" y="8" width="4" height="2" fill="#4A2E2B"/><rect x="14" y="10" width="4" height="2" fill="#4A2E2B"/><rect x="18" y="10" width="8" height="2" fill="#FFB47E"/><rect x="26" y="10" width="8" height="2" fill="#FFF6E2"/><rect x="34" y="10" width="8" height="2" fill="#FFB47E"/><rect x="42" y="10" width="8" height="2" fill="#FFF6E2"/><rect x="50" y="10" width="8" height="2" fill="#FFB47E"/><rect x="58" y="10" width="4" height="2" fill="#FFF6E2"/><rect x="62" y="10" width="4" height="2" fill="#4A2E2B"/><rect x="10" y="12" width="4" height="2" fill="#4A2E2B"/><rect x="14" y="12" width="4" height="2" fill="#FFF6E2"/><rect x="18" y="12" width="8" height="2" fill="#FFB47E"/><rect x="26" y="12" width="8" height="2" fill="#FFF6E2"/><rect x="34" y="12" width="8" height="2" fill="#FFB47E"/><rect x="42" y="12" width="8" height="2" fill="#FFF6E2"/><rect x="50" y="12" width="8" height="2" fill="#FFB47E"/><rect x="58" y="12" width="8" height="2" fill="#FFF6E2"/><rect x="66" y="12" width="4" height="2" fill="#4A2E2B"/><rect x="6" y="14" width="4" height="2" fill="#4A2E2B"/><rect x="10" y="14" width="8" height="2" fill="#FFF6E2"/><rect x="18" y="14" width="8" height="2" fill="#FFB47E"/><rect x="26" y="14" width="8" height="2" fill="#FFF6E2"/><rect x="34" y="14" width="8" height="2" fill="#FFB47E"/><rect x="42" y="14" width="8" height="2" fill="#FFF6E2"/><rect x="50" y="14" width="8" height="2" fill="#FFB47E"/><rect x="58" y="14" width="8" height="2" fill="#FFF6E2"/><rect x="66" y="14" width="4" height="2" fill="#FFB47E"/><rect x="70" y="14" width="4" height="2" fill="#4A2E2B"/><rect x="2" y="16" width="4" height="2" fill="#4A2E2B"/><rect x="6" y="16" width="4" height="2" fill="#FFB47E"/><rect x="10" y="16" width="8" height="2" fill="#4A2E2B"/><rect x="18" y="16" width="8" height="2" fill="#FFB47E"/><rect x="26" y="16" width="8" height="2" fill="#4A2E2B"/><rect x="34" y="16" width="8" height="2" fill="#FFB47E"/><rect x="42" y="16" width="8" height="2" fill="#4A2E2B"/><rect x="50" y="16" width="8" height="2" fill="#FFB47E"/><rect x="58" y="16" width="8" height="2" fill="#4A2E2B"/><rect x="66" y="16" width="8" height="2" fill="#FFB47E"/><rect x="74" y="16" width="4" height="2" fill="#4A2E2B"/><rect x="2" y="18" width="2" height="2" fill="#4A2E2B"/><rect x="4" y="18" width="4" height="2" fill="#FFB47E"/><rect x="8" y="18" width="2" height="2" fill="#4A2E2B"/><rect x="18" y="18" width="2" height="2" fill="#4A2E2B"/><rect x="20" y="18" width="4" height="2" fill="#FFB47E"/><rect x="24" y="18" width="2" height="2" fill="#4A2E2B"/><rect x="34" y="18" width="2" height="2" fill="#4A2E2B"/><rect x="36" y="18" width="4" height="2" fill="#FFB47E"/><rect x="40" y="18" width="2" height="2" fill="#4A2E2B"/><rect x="50" y="18" width="2" height="2" fill="#4A2E2B"/><rect x="52" y="18" width="4" height="2" fill="#FFB47E"/><rect x="56" y="18" width="2" height="2" fill="#4A2E2B"/><rect x="66" y="18" width="2" height="2" fill="#4A2E2B"/><rect x="68" y="18" width="4" height="2" fill="#FFB47E"/><rect x="72" y="18" width="2" height="2" fill="#4A2E2B"/><rect x="4" y="20" width="4" height="2" fill="#4A2E2B"/><rect x="20" y="20" width="4" height="2" fill="#4A2E2B"/><rect x="36" y="20" width="4" height="2" fill="#4A2E2B"/><rect x="52" y="20" width="4" height="2" fill="#4A2E2B"/><rect x="68" y="20" width="4" height="2" fill="#4A2E2B"/><rect x="6" y="22" width="68" height="2" fill="#4A2E2B"/><rect x="6" y="24" width="2" height="2" fill="#4A2E2B"/><rect x="8" y="24" width="2" height="2" fill="#A9724B"/><rect x="10" y="24" width="2" height="2" fill="#DCA572"/><rect x="12" y="24" width="2" height="2" fill="#C9915F"/><rect x="14" y="24" width="2" height="2" fill="#4A2E2B"/><rect x="16" y="24" width="6" height="2" fill="#6B4631"/><rect x="22" y="24" width="4" height="2" fill="#E2574C"/><rect x="26" y="24" width="4" height="2" fill="#6B4631"/><rect x="30" y="24" width="4" height="2" fill="#FFC857"/><rect x="34" y="24" width="4" height="2" fill="#6B4631"/><rect x="38" y="24" width="4" height="2" fill="#7FBE6A"/><rect x="42" y="24" width="4" height="2" fill="#6B4631"/><rect x="46" y="24" width="4" height="2" fill="#7FB7E8"/><rect x="50" y="24" width="4" height="2" fill="#6B4631"/><rect x="54" y="24" width="4" height="2" fill="#F28B9B"/><rect x="58" y="24" width="6" height="2" fill="#6B4631"/><rect x="64" y="24" width="2" height="2" fill="#4A2E2B"/><rect x="66" y="24" width="2" height="2" fill="#C9915F"/><rect x="68" y="24" width="2" height="2" fill="#DCA572"/><rect x="70" y="24" width="2" height="2" fill="#A9724B"/><rect x="72" y="24" width="2" height="2" fill="#4A2E2B"/><rect x="6" y="26" width="2" height="2" fill="#4A2E2B"/><rect x="8" y="26" width="2" height="2" fill="#A9724B"/><rect x="10" y="26" width="2" height="2" fill="#DCA572"/><rect x="12" y="26" width="2" height="2" fill="#C9915F"/><rect x="14" y="26" width="2" height="2" fill="#4A2E2B"/><rect x="16" y="26" width="48" height="2" fill="#6B4631"/><rect x="64" y="26" width="2" height="2" fill="#4A2E2B"/><rect x="66" y="26" width="2" height="2" fill="#C9915F"/><rect x="68" y="26" width="2" height="2" fill="#DCA572"/><rect x="70" y="26" width="2" height="2" fill="#A9724B"/><rect x="72" y="26" width="2" height="2" fill="#4A2E2B"/><rect x="6" y="28" width="2" height="2" fill="#4A2E2B"/><rect x="8" y="28" width="2" height="2" fill="#A9724B"/><rect x="10" y="28" width="2" height="2" fill="#DCA572"/><rect x="12" y="28" width="2" height="2" fill="#C9915F"/><rect x="14" y="28" width="2" height="2" fill="#4A2E2B"/><rect x="16" y="28" width="48" height="2" fill="#6B4631"/><rect x="64" y="28" width="2" height="2" fill="#4A2E2B"/><rect x="66" y="28" width="2" height="2" fill="#C9915F"/><rect x="68" y="28" width="2" height="2" fill="#DCA572"/><rect x="70" y="28" width="2" height="2" fill="#A9724B"/><rect x="72" y="28" width="2" height="2" fill="#4A2E2B"/><rect x="6" y="30" width="2" height="2" fill="#4A2E2B"/><rect x="8" y="30" width="2" height="2" fill="#A9724B"/><rect x="10" y="30" width="2" height="2" fill="#DCA572"/><rect x="12" y="30" width="2" height="2" fill="#C9915F"/><rect x="14" y="30" width="2" height="2" fill="#4A2E2B"/><rect x="16" y="30" width="48" height="2" fill="#6B4631"/><rect x="64" y="30" width="2" height="2" fill="#4A2E2B"/><rect x="66" y="30" width="2" height="2" fill="#C9915F"/><rect x="68" y="30" width="2" height="2" fill="#DCA572"/><rect x="70" y="30" width="2" height="2" fill="#A9724B"/><rect x="72" y="30" width="2" height="2" fill="#4A2E2B"/><rect x="6" y="32" width="2" height="2" fill="#4A2E2B"/><rect x="8" y="32" width="2" height="2" fill="#A9724B"/><rect x="10" y="32" width="2" height="2" fill="#DCA572"/><rect x="12" y="32" width="2" height="2" fill="#C9915F"/><rect x="14" y="32" width="2" height="2" fill="#4A2E2B"/><rect x="16" y="32" width="48" height="2" fill="#6B4631"/><rect x="64" y="32" width="2" height="2" fill="#4A2E2B"/><rect x="66" y="32" width="2" height="2" fill="#C9915F"/><rect x="68" y="32" width="2" height="2" fill="#DCA572"/><rect x="70" y="32" width="2" height="2" fill="#A9724B"/><rect x="72" y="32" width="2" height="2" fill="#4A2E2B"/><rect x="6" y="34" width="2" height="2" fill="#4A2E2B"/><rect x="8" y="34" width="2" height="2" fill="#A9724B"/><rect x="10" y="34" width="2" height="2" fill="#DCA572"/><rect x="12" y="34" width="2" height="2" fill="#C9915F"/><rect x="14" y="34" width="2" height="2" fill="#4A2E2B"/><rect x="16" y="34" width="6" height="2" fill="#6B4631"/><rect x="22" y="34" width="4" height="2" fill="#4A2E2B"/><rect x="26" y="34" width="38" height="2" fill="#6B4631"/><rect x="64" y="34" width="2" height="2" fill="#4A2E2B"/><rect x="66" y="34" width="2" height="2" fill="#C9915F"/><rect x="68" y="34" width="2" height="2" fill="#DCA572"/><rect x="70" y="34" width="2" height="2" fill="#A9724B"/><rect x="72" y="34" width="2" height="2" fill="#4A2E2B"/><rect x="6" y="36" width="2" height="2" fill="#4A2E2B"/><rect x="8" y="36" width="2" height="2" fill="#A9724B"/><rect x="10" y="36" width="2" height="2" fill="#DCA572"/><rect x="12" y="36" width="2" height="2" fill="#C9915F"/><rect x="14" y="36" width="2" height="2" fill="#4A2E2B"/><rect x="16" y="36" width="2" height="2" fill="#6B4631"/><rect x="18" y="36" width="4" height="2" fill="#4A2E2B"/><rect x="22" y="36" width="2" height="2" fill="#FFD9B4"/><rect x="24" y="36" width="2" height="2" fill="#FFB47E"/><rect x="26" y="36" width="4" height="2" fill="#4A2E2B"/><rect x="30" y="36" width="24" height="2" fill="#6B4631"/><rect x="54" y="36" width="6" height="2" fill="#4A2E2B"/><rect x="60" y="36" width="4" height="2" fill="#6B4631"/><rect x="64" y="36" width="2" height="2" fill="#4A2E2B"/><rect x="66" y="36" width="2" height="2" fill="#C9915F"/><rect x="68" y="36" width="2" height="2" fill="#DCA572"/><rect x="70" y="36" width="2" height="2" fill="#A9724B"/><rect x="72" y="36" width="2" height="2" fill="#4A2E2B"/><rect x="6" y="38" width="2" height="2" fill="#4A2E2B"/><rect x="8" y="38" width="2" height="2" fill="#A9724B"/><rect x="10" y="38" width="2" height="2" fill="#DCA572"/><rect x="12" y="38" width="2" height="2" fill="#C9915F"/><rect x="14" y="38" width="4" height="2" fill="#4A2E2B"/><rect x="18" y="38" width="4" height="2" fill="#FFD9B4"/><rect x="22" y="38" width="2" height="2" fill="#FFB47E"/><rect x="24" y="38" width="4" height="2" fill="#FFD9B4"/><rect x="28" y="38" width="2" height="2" fill="#FFB47E"/><rect x="30" y="38" width="2" height="2" fill="#4A2E2B"/><rect x="32" y="38" width="4" height="2" fill="#6B4631"/><rect x="36" y="38" width="16" height="2" fill="#4A2E2B"/><rect x="52" y="38" width="2" height="2" fill="#6B4631"/><rect x="54" y="38" width="2" height="2" fill="#4A2E2B"/><rect x="56" y="38" width="2" height="2" fill="#C63F37"/><rect x="58" y="38" width="2" height="2" fill="#4A2E2B"/><rect x="60" y="38" width="4" height="2" fill="#6B4631"/><rect x="64" y="38" width="2" height="2" fill="#4A2E2B"/><rect x="66" y="38" width="2" height="2" fill="#C9915F"/><rect x="68" y="38" width="2" height="2" fill="#DCA572"/><rect x="70" y="38" width="2" height="2" fill="#A9724B"/><rect x="72" y="38" width="2" height="2" fill="#4A2E2B"/><rect x="6" y="40" width="2" height="2" fill="#4A2E2B"/><rect x="8" y="40" width="2" height="2" fill="#A9724B"/><rect x="10" y="40" width="2" height="2" fill="#DCA572"/><rect x="12" y="40" width="2" height="2" fill="#C9915F"/><rect x="14" y="40" width="18" height="2" fill="#4A2E2B"/><rect x="32" y="40" width="4" height="2" fill="#6B4631"/><rect x="36" y="40" width="2" height="2" fill="#4A2E2B"/><rect x="38" y="40" width="2" height="2" fill="#FFF6E2"/><rect x="40" y="40" width="10" height="2" fill="#FFC857"/><rect x="50" y="40" width="4" height="2" fill="#4A2E2B"/><rect x="54" y="40" width="6" height="2" fill="#FFD9B4"/><rect x="60" y="40" width="2" height="2" fill="#4A2E2B"/><rect x="62" y="40" width="2" height="2" fill="#6B4631"/><rect x="64" y="40" width="2" height="2" fill="#4A2E2B"/><rect x="66" y="40" width="2" height="2" fill="#C9915F"/><rect x="68" y="40" width="2" height="2" fill="#DCA572"/><rect x="70" y="40" width="2" height="2" fill="#A9724B"/><rect x="72" y="40" width="2" height="2" fill="#4A2E2B"/><rect x="6" y="42" width="2" height="2" fill="#4A2E2B"/><rect x="8" y="42" width="2" height="2" fill="#A9724B"/><rect x="10" y="42" width="2" height="2" fill="#DCA572"/><rect x="12" y="42" width="2" height="2" fill="#C9915F"/><rect x="14" y="42" width="18" height="2" fill="#4A2E2B"/><rect x="32" y="42" width="4" height="2" fill="#6B4631"/><rect x="36" y="42" width="18" height="2" fill="#4A2E2B"/><rect x="54" y="42" width="6" height="2" fill="#FFFDF7"/><rect x="60" y="42" width="2" height="2" fill="#4A2E2B"/><rect x="62" y="42" width="2" height="2" fill="#6B4631"/><rect x="64" y="42" width="2" height="2" fill="#4A2E2B"/><rect x="66" y="42" width="2" height="2" fill="#C9915F"/><rect x="68" y="42" width="2" height="2" fill="#DCA572"/><rect x="70" y="42" width="2" height="2" fill="#A9724B"/><rect x="72" y="42" width="2" height="2" fill="#4A2E2B"/><rect x="6" y="44" width="2" height="2" fill="#4A2E2B"/><rect x="8" y="44" width="2" height="2" fill="#A9724B"/><rect x="10" y="44" width="2" height="2" fill="#DCA572"/><rect x="12" y="44" width="2" height="2" fill="#C9915F"/><rect x="14" y="44" width="4" height="2" fill="#4A2E2B"/><rect x="18" y="44" width="2" height="2" fill="#A9724B"/><rect x="20" y="44" width="2" height="2" fill="#7E5234"/><rect x="22" y="44" width="4" height="2" fill="#A9724B"/><rect x="26" y="44" width="2" height="2" fill="#7E5234"/><rect x="28" y="44" width="2" height="2" fill="#A9724B"/><rect x="30" y="44" width="2" height="2" fill="#4A2E2B"/><rect x="32" y="44" width="2" height="2" fill="#6B4631"/><rect x="34" y="44" width="16" height="2" fill="#4A2E2B"/><rect x="50" y="44" width="2" height="2" fill="#6B4631"/><rect x="52" y="44" width="2" height="2" fill="#4A2E2B"/><rect x="54" y="44" width="6" height="2" fill="#FFFDF7"/><rect x="60" y="44" width="2" height="2" fill="#4A2E2B"/><rect x="62" y="44" width="2" height="2" fill="#6B4631"/><rect x="64" y="44" width="2" height="2" fill="#4A2E2B"/><rect x="66" y="44" width="2" height="2" fill="#C9915F"/><rect x="68" y="44" width="2" height="2" fill="#DCA572"/><rect x="70" y="44" width="2" height="2" fill="#A9724B"/><rect x="72" y="44" width="2" height="2" fill="#4A2E2B"/><rect x="6" y="46" width="2" height="2" fill="#4A2E2B"/><rect x="8" y="46" width="2" height="2" fill="#A9724B"/><rect x="10" y="46" width="2" height="2" fill="#DCA572"/><rect x="12" y="46" width="2" height="2" fill="#C9915F"/><rect x="14" y="46" width="4" height="2" fill="#4A2E2B"/><rect x="18" y="46" width="2" height="2" fill="#C9915F"/><rect x="20" y="46" width="2" height="2" fill="#7E5234"/><rect x="22" y="46" width="4" height="2" fill="#C9915F"/><rect x="26" y="46" width="2" height="2" fill="#7E5234"/><rect x="28" y="46" width="2" height="2" fill="#C9915F"/><rect x="30" y="46" width="2" height="2" fill="#4A2E2B"/><rect x="32" y="46" width="2" height="2" fill="#6B4631"/><rect x="34" y="46" width="2" height="2" fill="#4A2E2B"/><rect x="36" y="46" width="2" height="2" fill="#FFF6E2"/><rect x="38" y="46" width="10" height="2" fill="#E2574C"/><rect x="48" y="46" width="2" height="2" fill="#4A2E2B"/><rect x="50" y="46" width="2" height="2" fill="#6B4631"/><rect x="52" y="46" width="2" height="2" fill="#4A2E2B"/><rect x="54" y="46" width="6" height="2" fill="#FFD9B4"/><rect x="60" y="46" width="2" height="2" fill="#4A2E2B"/><rect x="62" y="46" width="2" height="2" fill="#6B4631"/><rect x="64" y="46" width="2" height="2" fill="#4A2E2B"/><rect x="66" y="46" width="2" height="2" fill="#C9915F"/><rect x="68" y="46" width="2" height="2" fill="#DCA572"/><rect x="70" y="46" width="2" height="2" fill="#A9724B"/><rect x="72" y="46" width="2" height="2" fill="#4A2E2B"/><rect x="6" y="48" width="2" height="2" fill="#4A2E2B"/><rect x="8" y="48" width="2" height="2" fill="#A9724B"/><rect x="10" y="48" width="2" height="2" fill="#DCA572"/><rect x="12" y="48" width="2" height="2" fill="#C9915F"/><rect x="14" y="48" width="18" height="2" fill="#4A2E2B"/><rect x="32" y="48" width="2" height="2" fill="#6B4631"/><rect x="34" y="48" width="16" height="2" fill="#4A2E2B"/><rect x="50" y="48" width="2" height="2" fill="#6B4631"/><rect x="52" y="48" width="10" height="2" fill="#4A2E2B"/><rect x="62" y="48" width="2" height="2" fill="#6B4631"/><rect x="64" y="48" width="2" height="2" fill="#4A2E2B"/><rect x="66" y="48" width="2" height="2" fill="#C9915F"/><rect x="68" y="48" width="2" height="2" fill="#DCA572"/><rect x="70" y="48" width="2" height="2" fill="#A9724B"/><rect x="72" y="48" width="2" height="2" fill="#4A2E2B"/><rect x="2" y="50" width="4" height="2" fill="#4A2E2B"/><rect x="6" y="50" width="10" height="2" fill="#DCA572"/><rect x="16" y="50" width="48" height="2" fill="#4A2E2B"/><rect x="64" y="50" width="10" height="2" fill="#DCA572"/><rect x="74" y="50" width="4" height="2" fill="#4A2E2B"/><rect x="2" y="52" width="2" height="2" fill="#4A2E2B"/><rect x="4" y="52" width="72" height="2" fill="#DCA572"/><rect x="76" y="52" width="2" height="2" fill="#4A2E2B"/><rect x="2" y="54" width="2" height="2" fill="#4A2E2B"/><rect x="4" y="54" width="28" height="2" fill="#C9915F"/><rect x="32" y="54" width="16" height="2" fill="#4A2E2B"/><rect x="48" y="54" width="28" height="2" fill="#C9915F"/><rect x="76" y="54" width="2" height="2" fill="#4A2E2B"/><rect x="2" y="56" width="2" height="2" fill="#4A2E2B"/><rect x="4" y="56" width="28" height="2" fill="#C9915F"/><rect x="32" y="56" width="2" height="2" fill="#4A2E2B"/><rect x="34" y="56" width="2" height="2" fill="#FFFDF7"/><rect x="36" y="56" width="2" height="2" fill="#E2574C"/><rect x="38" y="56" width="4" height="2" fill="#E0A23C"/><rect x="42" y="56" width="2" height="2" fill="#E2574C"/><rect x="44" y="56" width="2" height="2" fill="#FFFDF7"/><rect x="46" y="56" width="2" height="2" fill="#4A2E2B"/><rect x="48" y="56" width="28" height="2" fill="#C9915F"/><rect x="76" y="56" width="2" height="2" fill="#4A2E2B"/><rect x="2" y="58" width="2" height="2" fill="#4A2E2B"/><rect x="4" y="58" width="28" height="2" fill="#C9915F"/><rect x="32" y="58" width="16" height="2" fill="#4A2E2B"/><rect x="48" y="58" width="28" height="2" fill="#C9915F"/><rect x="76" y="58" width="2" height="2" fill="#4A2E2B"/><rect x="2" y="60" width="2" height="2" fill="#4A2E2B"/><rect x="4" y="60" width="72" height="2" fill="#C9915F"/><rect x="76" y="60" width="2" height="2" fill="#4A2E2B"/><rect x="2" y="62" width="76" height="2" fill="#4A2E2B"/></svg>
+          <span class="obj-badge booth-badge">🏪 살구 상점</span>
+        </button>
+
+        <!-- v2.6 오른쪽 위: 알림 센터 도트 부스 (나무 종탑) -->
+        <button type="button" class="plaza-obj booth-alert" id="alertBoothBtn" aria-label="알림 센터 — 챌린지 모집 오픈 알림 신청">
+          <svg class="obj-svg booth-svg" viewBox="0 0 68 72" aria-hidden="true" shape-rendering="crispEdges"><rect x="32" y="0" width="2" height="2" fill="#FFE08A"/><rect x="34" y="0" width="2" height="2" fill="#FFC857"/><rect x="30" y="2" width="4" height="2" fill="#FFE08A"/><rect x="34" y="2" width="2" height="2" fill="#FFC857"/><rect x="36" y="2" width="2" height="2" fill="#E0A23C"/><rect x="30" y="4" width="8" height="2" fill="#E0A23C"/><rect x="30" y="6" width="8" height="2" fill="#4A2E2B"/><rect x="26" y="8" width="4" height="2" fill="#4A2E2B"/><rect x="30" y="8" width="8" height="2" fill="#7E5234"/><rect x="38" y="8" width="4" height="2" fill="#4A2E2B"/><rect x="22" y="10" width="4" height="2" fill="#4A2E2B"/><rect x="26" y="10" width="2" height="2" fill="#DCA572"/><rect x="28" y="10" width="4" height="2" fill="#A9724B"/><rect x="32" y="10" width="4" height="2" fill="#DCA572"/><rect x="36" y="10" width="4" height="2" fill="#A9724B"/><rect x="40" y="10" width="2" height="2" fill="#DCA572"/><rect x="42" y="10" width="4" height="2" fill="#4A2E2B"/><rect x="18" y="12" width="4" height="2" fill="#4A2E2B"/><rect x="22" y="12" width="2" height="2" fill="#DCA572"/><rect x="24" y="12" width="4" height="2" fill="#A9724B"/><rect x="28" y="12" width="4" height="2" fill="#DCA572"/><rect x="32" y="12" width="4" height="2" fill="#A9724B"/><rect x="36" y="12" width="4" height="2" fill="#DCA572"/><rect x="40" y="12" width="4" height="2" fill="#A9724B"/><rect x="44" y="12" width="2" height="2" fill="#DCA572"/><rect x="46" y="12" width="4" height="2" fill="#4A2E2B"/><rect x="14" y="14" width="4" height="2" fill="#4A2E2B"/><rect x="18" y="14" width="2" height="2" fill="#DCA572"/><rect x="20" y="14" width="4" height="2" fill="#A9724B"/><rect x="24" y="14" width="4" height="2" fill="#DCA572"/><rect x="28" y="14" width="4" height="2" fill="#A9724B"/><rect x="32" y="14" width="4" height="2" fill="#DCA572"/><rect x="36" y="14" width="4" height="2" fill="#A9724B"/><rect x="40" y="14" width="4" height="2" fill="#DCA572"/><rect x="44" y="14" width="4" height="2" fill="#A9724B"/><rect x="48" y="14" width="2" height="2" fill="#DCA572"/><rect x="50" y="14" width="4" height="2" fill="#4A2E2B"/><rect x="10" y="16" width="4" height="2" fill="#4A2E2B"/><rect x="14" y="16" width="2" height="2" fill="#DCA572"/><rect x="16" y="16" width="4" height="2" fill="#A9724B"/><rect x="20" y="16" width="4" height="2" fill="#DCA572"/><rect x="24" y="16" width="4" height="2" fill="#A9724B"/><rect x="28" y="16" width="4" height="2" fill="#DCA572"/><rect x="32" y="16" width="4" height="2" fill="#A9724B"/><rect x="36" y="16" width="4" height="2" fill="#DCA572"/><rect x="40" y="16" width="4" height="2" fill="#A9724B"/><rect x="44" y="16" width="4" height="2" fill="#DCA572"/><rect x="48" y="16" width="4" height="2" fill="#A9724B"/><rect x="52" y="16" width="2" height="2" fill="#DCA572"/><rect x="54" y="16" width="4" height="2" fill="#4A2E2B"/><rect x="6" y="18" width="56" height="2" fill="#4A2E2B"/><rect x="10" y="20" width="48" height="2" fill="#4A2E2B"/><rect x="10" y="22" width="2" height="2" fill="#4A2E2B"/><rect x="12" y="22" width="2" height="2" fill="#C9915F"/><rect x="14" y="22" width="40" height="2" fill="#DCA572"/><rect x="54" y="22" width="2" height="2" fill="#C9915F"/><rect x="56" y="22" width="2" height="2" fill="#4A2E2B"/><rect x="10" y="24" width="2" height="2" fill="#4A2E2B"/><rect x="12" y="24" width="2" height="2" fill="#C9915F"/><rect x="14" y="24" width="2" height="2" fill="#DCA572"/><rect x="16" y="24" width="14" height="2" fill="#6B4631"/><rect x="30" y="24" width="8" height="2" fill="#4A2E2B"/><rect x="38" y="24" width="14" height="2" fill="#6B4631"/><rect x="52" y="24" width="2" height="2" fill="#DCA572"/><rect x="54" y="24" width="2" height="2" fill="#C9915F"/><rect x="56" y="24" width="2" height="2" fill="#4A2E2B"/><rect x="4" y="26" width="2" height="2" fill="#7FB7E8"/><rect x="10" y="26" width="2" height="2" fill="#4A2E2B"/><rect x="12" y="26" width="2" height="2" fill="#C9915F"/><rect x="14" y="26" width="2" height="2" fill="#DCA572"/><rect x="16" y="26" width="12" height="2" fill="#6B4631"/><rect x="28" y="26" width="2" height="2" fill="#4A2E2B"/><rect x="30" y="26" width="8" height="2" fill="#FFC857"/><rect x="38" y="26" width="2" height="2" fill="#4A2E2B"/><rect x="40" y="26" width="12" height="2" fill="#6B4631"/><rect x="52" y="26" width="2" height="2" fill="#DCA572"/><rect x="54" y="26" width="2" height="2" fill="#C9915F"/><rect x="56" y="26" width="2" height="2" fill="#4A2E2B"/><rect x="62" y="26" width="2" height="2" fill="#7FB7E8"/><rect x="2" y="28" width="2" height="2" fill="#7FB7E8"/><rect x="10" y="28" width="2" height="2" fill="#4A2E2B"/><rect x="12" y="28" width="2" height="2" fill="#C9915F"/><rect x="14" y="28" width="2" height="2" fill="#DCA572"/><rect x="16" y="28" width="10" height="2" fill="#6B4631"/><rect x="26" y="28" width="2" height="2" fill="#4A2E2B"/><rect x="28" y="28" width="12" height="2" fill="#FFC857"/><rect x="40" y="28" width="2" height="2" fill="#4A2E2B"/><rect x="42" y="28" width="10" height="2" fill="#6B4631"/><rect x="52" y="28" width="2" height="2" fill="#DCA572"/><rect x="54" y="28" width="2" height="2" fill="#C9915F"/><rect x="56" y="28" width="2" height="2" fill="#4A2E2B"/><rect x="64" y="28" width="2" height="2" fill="#7FB7E8"/><rect x="2" y="30" width="2" height="2" fill="#7FB7E8"/><rect x="10" y="30" width="2" height="2" fill="#4A2E2B"/><rect x="12" y="30" width="2" height="2" fill="#C9915F"/><rect x="14" y="30" width="2" height="2" fill="#DCA572"/><rect x="16" y="30" width="10" height="2" fill="#6B4631"/><rect x="26" y="30" width="2" height="2" fill="#4A2E2B"/><rect x="28" y="30" width="12" height="2" fill="#FFC857"/><rect x="40" y="30" width="2" height="2" fill="#4A2E2B"/><rect x="42" y="30" width="10" height="2" fill="#6B4631"/><rect x="52" y="30" width="2" height="2" fill="#DCA572"/><rect x="54" y="30" width="2" height="2" fill="#C9915F"/><rect x="56" y="30" width="2" height="2" fill="#4A2E2B"/><rect x="64" y="30" width="2" height="2" fill="#7FB7E8"/><rect x="2" y="32" width="2" height="2" fill="#7FB7E8"/><rect x="10" y="32" width="2" height="2" fill="#4A2E2B"/><rect x="12" y="32" width="2" height="2" fill="#C9915F"/><rect x="14" y="32" width="2" height="2" fill="#DCA572"/><rect x="16" y="32" width="8" height="2" fill="#6B4631"/><rect x="24" y="32" width="2" height="2" fill="#4A2E2B"/><rect x="26" y="32" width="2" height="2" fill="#FFE08A"/><rect x="28" y="32" width="12" height="2" fill="#FFC857"/><rect x="40" y="32" width="2" height="2" fill="#E0A23C"/><rect x="42" y="32" width="2" height="2" fill="#4A2E2B"/><rect x="44" y="32" width="8" height="2" fill="#6B4631"/><rect x="52" y="32" width="2" height="2" fill="#DCA572"/><rect x="54" y="32" width="2" height="2" fill="#C9915F"/><rect x="56" y="32" width="2" height="2" fill="#4A2E2B"/><rect x="64" y="32" width="2" height="2" fill="#7FB7E8"/><rect x="4" y="34" width="2" height="2" fill="#7FB7E8"/><rect x="10" y="34" width="2" height="2" fill="#4A2E2B"/><rect x="12" y="34" width="2" height="2" fill="#C9915F"/><rect x="14" y="34" width="2" height="2" fill="#DCA572"/><rect x="16" y="34" width="8" height="2" fill="#6B4631"/><rect x="24" y="34" width="2" height="2" fill="#4A2E2B"/><rect x="26" y="34" width="2" height="2" fill="#FFE08A"/><rect x="28" y="34" width="12" height="2" fill="#FFC857"/><rect x="40" y="34" width="2" height="2" fill="#E0A23C"/><rect x="42" y="34" width="2" height="2" fill="#4A2E2B"/><rect x="44" y="34" width="8" height="2" fill="#6B4631"/><rect x="52" y="34" width="2" height="2" fill="#DCA572"/><rect x="54" y="34" width="2" height="2" fill="#C9915F"/><rect x="56" y="34" width="2" height="2" fill="#4A2E2B"/><rect x="62" y="34" width="2" height="2" fill="#7FB7E8"/><rect x="10" y="36" width="2" height="2" fill="#4A2E2B"/><rect x="12" y="36" width="2" height="2" fill="#C9915F"/><rect x="14" y="36" width="2" height="2" fill="#DCA572"/><rect x="16" y="36" width="6" height="2" fill="#6B4631"/><rect x="22" y="36" width="2" height="2" fill="#4A2E2B"/><rect x="24" y="36" width="4" height="2" fill="#FFE08A"/><rect x="28" y="36" width="10" height="2" fill="#FFC857"/><rect x="38" y="36" width="6" height="2" fill="#E0A23C"/><rect x="44" y="36" width="2" height="2" fill="#4A2E2B"/><rect x="46" y="36" width="6" height="2" fill="#6B4631"/><rect x="52" y="36" width="2" height="2" fill="#DCA572"/><rect x="54" y="36" width="2" height="2" fill="#C9915F"/><rect x="56" y="36" width="2" height="2" fill="#4A2E2B"/><rect x="10" y="38" width="2" height="2" fill="#4A2E2B"/><rect x="12" y="38" width="2" height="2" fill="#C9915F"/><rect x="14" y="38" width="2" height="2" fill="#DCA572"/><rect x="16" y="38" width="6" height="2" fill="#6B4631"/><rect x="22" y="38" width="2" height="2" fill="#4A2E2B"/><rect x="24" y="38" width="14" height="2" fill="#FFC857"/><rect x="38" y="38" width="6" height="2" fill="#E0A23C"/><rect x="44" y="38" width="2" height="2" fill="#4A2E2B"/><rect x="46" y="38" width="6" height="2" fill="#6B4631"/><rect x="52" y="38" width="2" height="2" fill="#DCA572"/><rect x="54" y="38" width="2" height="2" fill="#C9915F"/><rect x="56" y="38" width="2" height="2" fill="#4A2E2B"/><rect x="10" y="40" width="2" height="2" fill="#4A2E2B"/><rect x="12" y="40" width="2" height="2" fill="#C9915F"/><rect x="14" y="40" width="2" height="2" fill="#DCA572"/><rect x="16" y="40" width="4" height="2" fill="#6B4631"/><rect x="20" y="40" width="28" height="2" fill="#4A2E2B"/><rect x="48" y="40" width="4" height="2" fill="#6B4631"/><rect x="52" y="40" width="2" height="2" fill="#DCA572"/><rect x="54" y="40" width="2" height="2" fill="#C9915F"/><rect x="56" y="40" width="2" height="2" fill="#4A2E2B"/><rect x="10" y="42" width="2" height="2" fill="#4A2E2B"/><rect x="12" y="42" width="2" height="2" fill="#C9915F"/><rect x="14" y="42" width="2" height="2" fill="#DCA572"/><rect x="16" y="42" width="16" height="2" fill="#6B4631"/><rect x="32" y="42" width="4" height="2" fill="#4A2E2B"/><rect x="36" y="42" width="16" height="2" fill="#6B4631"/><rect x="52" y="42" width="2" height="2" fill="#DCA572"/><rect x="54" y="42" width="2" height="2" fill="#C9915F"/><rect x="56" y="42" width="2" height="2" fill="#4A2E2B"/><rect x="10" y="44" width="2" height="2" fill="#4A2E2B"/><rect x="12" y="44" width="2" height="2" fill="#C9915F"/><rect x="14" y="44" width="2" height="2" fill="#DCA572"/><rect x="16" y="44" width="16" height="2" fill="#6B4631"/><rect x="32" y="44" width="4" height="2" fill="#4A2E2B"/><rect x="36" y="44" width="16" height="2" fill="#6B4631"/><rect x="52" y="44" width="2" height="2" fill="#DCA572"/><rect x="54" y="44" width="2" height="2" fill="#C9915F"/><rect x="56" y="44" width="2" height="2" fill="#4A2E2B"/><rect x="10" y="46" width="2" height="2" fill="#4A2E2B"/><rect x="12" y="46" width="2" height="2" fill="#C9915F"/><rect x="14" y="46" width="40" height="2" fill="#DCA572"/><rect x="54" y="46" width="2" height="2" fill="#C9915F"/><rect x="56" y="46" width="2" height="2" fill="#4A2E2B"/><rect x="10" y="48" width="48" height="2" fill="#4A2E2B"/><rect x="16" y="50" width="2" height="2" fill="#4A2E2B"/><rect x="18" y="50" width="2" height="2" fill="#C9915F"/><rect x="20" y="50" width="6" height="2" fill="#6B4631"/><rect x="26" y="50" width="2" height="2" fill="#E2574C"/><rect x="28" y="50" width="10" height="2" fill="#6B4631"/><rect x="38" y="50" width="2" height="2" fill="#E2574C"/><rect x="40" y="50" width="8" height="2" fill="#6B4631"/><rect x="48" y="50" width="2" height="2" fill="#C9915F"/><rect x="50" y="50" width="2" height="2" fill="#4A2E2B"/><rect x="16" y="52" width="2" height="2" fill="#4A2E2B"/><rect x="18" y="52" width="2" height="2" fill="#C9915F"/><rect x="20" y="52" width="2" height="2" fill="#6B4631"/><rect x="22" y="52" width="10" height="2" fill="#FFFDF7"/><rect x="32" y="52" width="2" height="2" fill="#6B4631"/><rect x="34" y="52" width="12" height="2" fill="#FFFDF7"/><rect x="46" y="52" width="2" height="2" fill="#6B4631"/><rect x="48" y="52" width="2" height="2" fill="#C9915F"/><rect x="50" y="52" width="2" height="2" fill="#4A2E2B"/><rect x="16" y="54" width="2" height="2" fill="#4A2E2B"/><rect x="18" y="54" width="2" height="2" fill="#C9915F"/><rect x="20" y="54" width="2" height="2" fill="#6B4631"/><rect x="22" y="54" width="10" height="2" fill="#FFFDF7"/><rect x="32" y="54" width="2" height="2" fill="#6B4631"/><rect x="34" y="54" width="12" height="2" fill="#FFFDF7"/><rect x="46" y="54" width="2" height="2" fill="#6B4631"/><rect x="48" y="54" width="2" height="2" fill="#C9915F"/><rect x="50" y="54" width="2" height="2" fill="#4A2E2B"/><rect x="16" y="56" width="2" height="2" fill="#4A2E2B"/><rect x="18" y="56" width="2" height="2" fill="#C9915F"/><rect x="20" y="56" width="2" height="2" fill="#6B4631"/><rect x="22" y="56" width="2" height="2" fill="#FFFDF7"/><rect x="24" y="56" width="6" height="2" fill="#D9B98B"/><rect x="30" y="56" width="2" height="2" fill="#FFFDF7"/><rect x="32" y="56" width="2" height="2" fill="#6B4631"/><rect x="34" y="56" width="2" height="2" fill="#FFFDF7"/><rect x="36" y="56" width="8" height="2" fill="#D9B98B"/><rect x="44" y="56" width="2" height="2" fill="#FFFDF7"/><rect x="46" y="56" width="2" height="2" fill="#6B4631"/><rect x="48" y="56" width="2" height="2" fill="#C9915F"/><rect x="50" y="56" width="2" height="2" fill="#4A2E2B"/><rect x="16" y="58" width="2" height="2" fill="#4A2E2B"/><rect x="18" y="58" width="2" height="2" fill="#C9915F"/><rect x="20" y="58" width="2" height="2" fill="#6B4631"/><rect x="22" y="58" width="2" height="2" fill="#FFFDF7"/><rect x="24" y="58" width="4" height="2" fill="#D9B98B"/><rect x="28" y="58" width="4" height="2" fill="#FFFDF7"/><rect x="32" y="58" width="2" height="2" fill="#6B4631"/><rect x="34" y="58" width="2" height="2" fill="#FFFDF7"/><rect x="36" y="58" width="6" height="2" fill="#D9B98B"/><rect x="42" y="58" width="4" height="2" fill="#FFFDF7"/><rect x="46" y="58" width="2" height="2" fill="#6B4631"/><rect x="48" y="58" width="2" height="2" fill="#C9915F"/><rect x="50" y="58" width="2" height="2" fill="#4A2E2B"/><rect x="16" y="60" width="2" height="2" fill="#4A2E2B"/><rect x="18" y="60" width="2" height="2" fill="#C9915F"/><rect x="20" y="60" width="2" height="2" fill="#6B4631"/><rect x="22" y="60" width="10" height="2" fill="#FFFDF7"/><rect x="32" y="60" width="2" height="2" fill="#6B4631"/><rect x="34" y="60" width="2" height="2" fill="#FFFDF7"/><rect x="36" y="60" width="4" height="2" fill="#D9B98B"/><rect x="40" y="60" width="6" height="2" fill="#FFFDF7"/><rect x="46" y="60" width="2" height="2" fill="#6B4631"/><rect x="48" y="60" width="2" height="2" fill="#C9915F"/><rect x="50" y="60" width="2" height="2" fill="#4A2E2B"/><rect x="16" y="62" width="36" height="2" fill="#4A2E2B"/><rect x="24" y="64" width="20" height="2" fill="#4A2E2B"/><rect x="24" y="66" width="2" height="2" fill="#4A2E2B"/><rect x="26" y="66" width="16" height="2" fill="#C9915F"/><rect x="42" y="66" width="2" height="2" fill="#4A2E2B"/><rect x="18" y="68" width="6" height="2" fill="#4A2E2B"/><rect x="24" y="68" width="20" height="2" fill="#C9915F"/><rect x="44" y="68" width="6" height="2" fill="#4A2E2B"/><rect x="18" y="70" width="32" height="2" fill="#4A2E2B"/></svg>
+          <span class="obj-badge booth-badge">🔔 오픈 알림</span>
+        </button>
       </div>
 
       <!-- 방문객 캐릭터 레이어 (JS가 채움) -->
@@ -1575,6 +1910,12 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
     <div class="board-head">
       <h2>🪵 나무 게시판</h2>
       <p class="board-sub" id="boardSub"><span id="boardSubLabel">광장 이웃들이 남긴 공개 질문</span> <span id="boardSubNum"><b id="listCount">0</b>개</span></p>
+      <!-- v2.5: 마감된 자료 FAQ — 게시판 맨 위 고정 안내 카드 -->
+      <aside class="board-faq" id="boardFaq" aria-labelledby="boardFaqTitle">
+        <h3 class="board-faq-title" id="boardFaqTitle"><span aria-hidden="true">📌</span> 자주 묻는 질문 · 지난 무료 자료 안내</h3>
+        <p class="board-faq-text">무료 배포 기간이 지난 자료는 아쉽게도 마감이에요! 대신 나중에 유료 전자책으로 묶어 공개하거나, 최신 내용으로 업데이트해 다시 나눠 드릴 때도 있으니 모집 알림·새 소식을 놓치지 마세요 🍑</p>
+        <a class="board-faq-link" href="https://www.latpeed.com/products/QGe9W" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">👉</span> 블로그 자료집 208p 보러 가기</a>
+      </aside>
       <div class="search-wrap" id="searchWrap">
         <input class="search-input" id="searchInput" type="search" inputmode="search" autocomplete="off" placeholder="키워드로 찾아보기 (예: 수익화, 결혼)" aria-label="질문 키워드 검색">
         <button type="button" class="search-clear" id="searchClear" aria-label="검색어 지우기" hidden>✕</button>
@@ -1631,6 +1972,18 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
       <!-- 작성 폼 -->
       <div id="formView">
         <p class="form-intro">안녕하세요, <b>살구언니</b>예요 🍑 궁금한 점이나 다뤄 줬으면 하는 이야기를 편지처럼 남겨 주세요. <b>광장에 공개</b>를 체크하면 익명 말풍선으로 광장에 뿅! 나타나요.</p>
+
+        <!-- v2.5: 마감된 자료 사전 안내 — 접이식 FAQ 칩 (탭하면 위 안내 펼침) -->
+        <div class="sheet-faq" id="sheetFaq">
+          <button type="button" class="sheet-faq-btn" id="sheetFaqBtn" aria-expanded="false" aria-controls="sheetFaqBody">
+            <span class="sheet-faq-q"><span aria-hidden="true">📌</span> 지난 무료 자료는 왜 마감됐나요?</span>
+            <span class="sheet-faq-chev" id="sheetFaqChev" aria-hidden="true">▾</span>
+          </button>
+          <div class="sheet-faq-body" id="sheetFaqBody" hidden>
+            <p>무료 배포 기간이 지난 자료는 아쉽게도 마감이에요! 대신 나중에 유료 전자책으로 묶어 공개하거나, 최신 내용으로 업데이트해 다시 나눠 드릴 때도 있으니 모집 알림·새 소식을 놓치지 마세요 🍑</p>
+            <a class="faq-link" href="https://www.latpeed.com/products/QGe9W" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">👉</span> 블로그 자료집 208p 보러 가기</a>
+          </div>
+        </div>
 
         <!-- 내 캐릭터 만들기 (v2.3: 스타듀밸리식 사람 캐릭터) -->
         <section class="creator-card" id="creatorCard" aria-labelledby="creatorTitle">
@@ -1811,6 +2164,176 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
   </div>
 </div>
 
+<!-- ============================================================ v2.6 🏪 살구 상점 시트 -->
+<div class="overlay is-sheet" id="shopOverlay" hidden>
+  <div class="sheet shop-sheet" role="dialog" aria-modal="true" aria-labelledby="shopSheetTitle" id="shopSheet">
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="shopSheetTitle"><span aria-hidden="true">🏪</span> 살구 상점</h2>
+      <button type="button" class="icon-close" id="shopClose" aria-label="살구 상점 닫기">✕</button>
+    </div>
+    <div class="shop-awning" aria-hidden="true"></div>
+    <div class="sheet-body" id="shopBody">
+      <p class="shop-intro">살구언니가 만든 <b>자료집·웨딩 패키지</b>를 모아 두었어요 🍑 궁금한 건 아래 <b>보러 가기</b>로 바로 구경해 보세요.</p>
+      <ul class="shop-list">
+        <li class="shop-item" data-sku="blog-pack">
+          <div class="shop-top">
+            <span class="shop-thumb" aria-hidden="true">📘</span>
+            <div class="shop-info">
+              <h3 class="shop-name">블로그 자료집 208p + 살구봇</h3>
+              <p class="shop-desc">배포 종료된 인기 블로그 자료 4종 포함!</p>
+            </div>
+          </div>
+          <div class="shop-foot">
+            <p class="shop-price"><s class="price-was">129,000원</s><span class="price-arrow" aria-hidden="true">→</span><b class="price-now">99,000원</b></p>
+            <a class="btn primary shop-go" href="https://www.latpeed.com/products/QGe9W" target="_blank" rel="noopener noreferrer">보러 가기 <span aria-hidden="true">↗</span></a>
+          </div>
+        </li>
+
+        <li class="shop-item" data-sku="wedding-pack">
+          <div class="shop-top">
+            <span class="shop-thumb" aria-hidden="true">💍</span>
+            <div class="shop-info">
+              <h3 class="shop-name">돈 버는 웨딩 패키지 + 결혼자료 7종</h3>
+              <p class="shop-desc">결혼 준비 돈 아끼고 돈 버는 실전 자료</p>
+            </div>
+          </div>
+          <div class="shop-foot">
+            <p class="shop-price"><s class="price-was">50,000원</s><span class="price-arrow" aria-hidden="true">→</span><b class="price-now">30,000원</b></p>
+            <a class="btn primary shop-go" href="https://www.latpeed.com/products/D74tW" target="_blank" rel="noopener noreferrer">보러 가기 <span aria-hidden="true">↗</span></a>
+          </div>
+        </li>
+
+        <li class="shop-item" data-sku="free-zip">
+          <div class="shop-top">
+            <span class="shop-thumb" aria-hidden="true">🗂️</span>
+            <div class="shop-info">
+              <h3 class="shop-name">살구집 무료 자료 모음.zip</h3>
+              <p class="shop-desc">살구집에서 무료로 나눠 드린 자료를 한 번에</p>
+            </div>
+          </div>
+          <div class="shop-foot">
+            <p class="shop-price"><b class="price-free">무료!</b></p>
+            <a class="btn shop-go is-free" href="https://salgu-zip.netlify.app/?from=salgu-plaza" target="_blank" rel="noopener noreferrer">열어보기 <span aria-hidden="true">↗</span></a>
+          </div>
+        </li>
+      </ul>
+
+      <!-- 챌린지 오픈 알림 연결 — 마감된 기수를 열린 것처럼 쓰지 않고 알림 센터로! -->
+      <div class="shop-cta">
+        <p class="shop-cta-text"><b>살블챌 13기 마감</b> · <b>살스챌 3기</b> 1/12~1/18 모집 예정<br>다음 기수가 열리면 제일 먼저 알려드릴게요.</p>
+        <button type="button" class="btn shop-alert-btn" id="shopToAlertBtn"><span aria-hidden="true">🔔</span> 챌린지 오픈 알림 받기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================================================== v2.6 🔔 챌린지 모집 오픈 알림 시트 -->
+<div class="overlay is-sheet" id="alertOverlay" hidden>
+  <div class="sheet alert-sheet" role="dialog" aria-modal="true" aria-labelledby="alertSheetTitle" id="alertSheet">
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="alertSheetTitle"><span aria-hidden="true">🔔</span> 챌린지 모집 오픈 알림</h2>
+      <button type="button" class="icon-close" id="alertClose" aria-label="오픈 알림 닫기">✕</button>
+    </div>
+    <div class="sheet-body" id="alertBody">
+
+      <div id="alertFormView">
+        <p class="alert-intro">살블챌·살스챌 <b>다음 기수 모집이 열리면</b> 이메일이나 문자로 제일 먼저 알려드려요 🍑</p>
+        <form id="alertForm" novalidate>
+          <!-- 알림 받을 챌린지 -->
+          <fieldset class="field">
+            <legend class="label">알림 받을 챌린지 <span class="tag tag-req">필수</span></legend>
+            <div class="alert-picks" role="radiogroup" aria-label="알림 받을 챌린지">
+              <label class="alert-pick">
+                <input type="radio" name="alertPick" value="blog">
+                <span class="ap-body"><span class="ap-emoji" aria-hidden="true">📝</span><b>살블챌</b><span class="ap-sub">블로그 챌린지</span></span>
+              </label>
+              <label class="alert-pick">
+                <input type="radio" name="alertPick" value="story">
+                <span class="ap-body"><span class="ap-emoji" aria-hidden="true">📱</span><b>살스챌</b><span class="ap-sub">인스타 챌린지</span></span>
+              </label>
+              <label class="alert-pick">
+                <input type="radio" name="alertPick" value="both" checked>
+                <span class="ap-body"><span class="ap-emoji" aria-hidden="true">🔔</span><b>둘 다</b><span class="ap-sub">살블챌 + 살스챌</span></span>
+              </label>
+            </div>
+          </fieldset>
+
+          <!-- 알림 받을 연락처 (이메일/휴대폰 중 하나만) -->
+          <fieldset class="field">
+            <legend class="label">알림 받을 연락처 <span class="tag tag-req">필수</span></legend>
+            <p class="hint" id="alertContactHint">이메일·휴대폰 번호 중 <b>하나만</b> 적어도 돼요. 모집 알림을 보낼 때만 쓰고, 다른 곳에는 쓰지 않아요.</p>
+            <div class="contact-grid">
+              <div class="subfield">
+                <label for="alertEmail">이메일</label>
+                <input class="input" id="alertEmail" name="alert_email" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="salgu@example.com" aria-describedby="alertContactHint alertContactErr">
+              </div>
+              <div class="subfield">
+                <label for="alertPhone">휴대폰 번호</label>
+                <input class="input" id="alertPhone" name="alert_phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="010-0000-0000" aria-describedby="alertContactHint alertContactErr">
+              </div>
+            </div>
+            <p class="error" id="alertContactErr" role="alert" hidden></p>
+          </fieldset>
+
+          <!-- 광고성 정보 수신 + 연락처 수집·이용 동의 (필수) -->
+          <div class="consent-block">
+            <label class="check">
+              <input type="checkbox" id="alertConsent" name="alert_consent" aria-describedby="alertConsentErr">
+              <span class="check-box" aria-hidden="true"></span>
+              <span class="check-text"><b>[필수]</b> 광고성 정보 수신 · 연락처 수집·이용에 동의해요<span class="sub">살블챌·살스챌 모집 오픈 알림(광고성 정보)을 이메일·문자로 받아요</span></span>
+            </label>
+            <button type="button" class="acc-btn" id="alertPolicyToggle" aria-expanded="false" aria-controls="alertPolicyBody">
+              <span id="alertPolicyToggleText">내용 보기</span><span class="acc-chev" id="alertPolicyChev" aria-hidden="true">▾</span>
+            </button>
+            <div class="acc-body" id="alertPolicyBody" hidden>
+              <dl class="policy">
+                <div class="p-row">
+                  <dt>수집하는 항목</dt>
+                  <dd>이메일 또는 휴대폰 번호(필수 중 1개), 알림 받을 챌린지(살블챌·살스챌), 광고성 정보 수신 동의 여부</dd>
+                </div>
+                <div class="p-row">
+                  <dt>수집·이용 목적</dt>
+                  <dd>살블챌·살스챌 다음 기수 모집 오픈 알림(광고성 정보) 발송</dd>
+                </div>
+                <div class="p-row">
+                  <dt>보유 및 이용 기간</dt>
+                  <dd>수집일부터 1년 뒤 파기 (삭제를 요청하시면 바로 파기해요)</dd>
+                </div>
+                <div class="p-row">
+                  <dt>동의를 거부할 권리</dt>
+                  <dd>동의를 거부하실 수 있지만, 거부하시면 모집 알림을 받기 어려워요.</dd>
+                </div>
+              </dl>
+              <p class="policy-note">광고성 정보 수신 동의는 언제든지 철회(수신 거부)할 수 있고, 철회하시면 이후 알림을 보내지 않아요. 남겨 주신 연락처는 살구언니가 직접 관리하는 비공개 시트에만 저장되고, 제3자에게 제공하지 않아요.</p>
+            </div>
+            <p class="error" id="alertConsentErr" role="alert" hidden></p>
+          </div>
+
+          <button type="submit" class="submit-btn" id="alertSubmitBtn">
+            <span class="submit-label" id="alertSubmitLabel">알림 신청하기</span>
+            <span class="submit-emoji" aria-hidden="true">🔔</span>
+          </button>
+          <p class="form-note" id="alertFormNote">신청하면 <b>살구 광장 알림 센터</b>에 접수돼요. 모집이 열릴 때만 알려드려요.</p>
+          <p class="form-alert" id="alertFormAlert" role="alert" hidden></p>
+        </form>
+      </div>
+
+      <!-- 알림 신청 완료 화면 -->
+      <section class="result-card" id="alertDoneView" hidden aria-labelledby="alertDoneTitle">
+        <div class="result-emoji" aria-hidden="true">🔔</div>
+        <h3 class="result-title" id="alertDoneTitle">알림 신청 완료!</h3>
+        <p class="result-sub" id="alertDoneSub"></p>
+        <div class="result-btns">
+          <button type="button" class="btn primary" id="alertDoneCloseBtn">확인</button>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
 <script>
 (function () {
   'use strict';
@@ -1818,11 +2341,22 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
   /* ======================================================================
      ★★★ 연동 설정 (기존 살구 우체통과 동일) ★★★
      구글 시트 → 확장 프로그램 → Apps Script → 배포 → 웹 앱 URL.
-     라이브 운영용이라 PREVIEW_MODE = false — 질문은 실제로 시트에 저장되고,
-     로드할 때 ENDPOINT_URL?action=list 로 광장 공개 질문 + 답변을 불러와요.
+     이 시안은 로컬 미리보기라 PREVIEW_MODE = true 일 때 실제 전송하지 않고
+     화면(광장)에만 반영해요. 주소 뒤에 ?live=1 을 붙이면 실제 전송을 시도해요.
      ====================================================================== */
   var ENDPOINT_URL = 'https://script.google.com/macros/s/AKfycbzDlur7Hjv6O3i5pq-1DV62X0UtjJC8W_kieOlYcL9NkWJAOAKioP6EYc3H3NfidM_h/exec';
   var PREVIEW_MODE = false;
+
+  /* ================================================================ v2.6 설정
+     · 상단 슬림 배너 링크 — 살구집 자료 모음(salgu-zip, ?from=salgu-plaza)으로 최종 확정. */
+  var BANNER_URL = 'https://salgu-zip.netlify.app/?from=salgu-plaza';
+
+  /* v2.6: 살구 상점 · 오픈 알림 링크 (랜딩 링크는 시트 HTML의 href와 동일하게 유지) */
+  var SHOP_LINKS = {
+    blogPack: 'https://www.latpeed.com/products/QGe9W',
+    weddingPack: 'https://www.latpeed.com/products/D74tW',
+    freeZip: 'https://salgu-zip.netlify.app/?from=salgu-plaza'
+  };
 
   /* ================================================================ v2.1 설정
      · 광장은 10명 단위 페이지. 이웃 수가 10명 이하면 `자리 섞기`, 10명을 넘으면
@@ -2024,10 +2558,10 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
     var k = (st.width > 0) ? (STAGE_W / st.width) : 1;
     return { x: (r.left - st.left) * k, y: (r.top - st.top) * k, right: (r.right - st.left) * k, bottom: (r.bottom - st.top) * k };
   }
-  /* 중앙 랜드마크(우체통·게시판): 캐릭터·말풍선·살구언니가 피해야 할 장애물 */
+  /* 광장 오브젝트(중앙 우체통·게시판 + v2.6 위쪽 도트 부스 2개): 캐릭터·말풍선·살구언니가 피해야 할 장애물 */
   function obstacleRects() {
     var out = [];
-    ['.obj-mailbox', '.obj-board'].forEach(function (sel) {
+    ['.obj-mailbox', '.obj-board', '.booth-shop', '.booth-alert'].forEach(function (sel) {
       var el = stageEl.querySelector(sel);
       if (!el) return;
       var r = rectInStage(el);
@@ -3007,6 +3541,16 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
     setReply: setReply,
     loadQuestions: loadQuestions,
     fetchPlazaQuestions: fetchPlazaQuestions,
+    /* v2.5: 배너·FAQ 훅 */
+    banner: function () { return { url: BANNER_URL, text: $('bannerText') ? $('bannerText').textContent : '', full: $('bannerText') ? ($('bannerText').parentNode.textContent || '').replace(/\s+/g, ' ').trim() : '' }; },
+    faqOpen: function () { return !!(sheetFaqBtn && sheetFaqBtn.getAttribute('aria-expanded') === 'true' && sheetFaqBody && !sheetFaqBody.hidden); },
+    /* v2.6: 살구 상점·알림 센터 훅 */
+    openShop: function () { openShop(); },
+    closeShop: function () { closeShop(); },
+    openAlert: function () { openAlert(); },
+    closeAlert: function () { closeAlert(); },
+    lastAlertPayload: function () { return lastAlertPayload; },
+    sheetOpen: function () { return { shop: !shopOverlay.hidden, alert: !alertOverlay.hidden, form: !formOverlay.hidden, detail: !detailOverlay.hidden }; },
     questions: function () {
       return visitors.map(function (v) {
         return { id: v.id, alias: v.alias, question: v.question, reply: v.reply || '', repliedAt: v.repliedAt || '', isPrivate: !!v.isPrivate, avatar: v.avatar || null };
@@ -3102,7 +3646,7 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
     if (detailOverlay.hidden) return;
     detailOverlay.hidden = true;
     detailCurrentId = null;
-    if (formOverlay.hidden) lockScroll(false);
+    releaseScrollIfIdle();
     if (lastFocus && typeof lastFocus.focus === 'function') {
       try { lastFocus.focus({ preventScroll: true }); } catch (e) {}
     }
@@ -4098,6 +4642,22 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
     privacyChev.textContent = open ? '▾' : '▴';
   });
 
+  /* v2.5: 작성 시트 안 '지난 무료 자료' 접이식 FAQ 칩 */
+  var sheetFaqBtn = $('sheetFaqBtn');
+  var sheetFaqBody = $('sheetFaqBody');
+  var sheetFaqChev = $('sheetFaqChev');
+  function setSheetFaq(open) {
+    if (!sheetFaqBtn) return;
+    sheetFaqBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    sheetFaqBody.hidden = !open;
+    sheetFaqChev.textContent = open ? '▴' : '▾';
+  }
+  if (sheetFaqBtn) {
+    sheetFaqBtn.addEventListener('click', function () {
+      setSheetFaq(sheetFaqBtn.getAttribute('aria-expanded') !== 'true');
+    });
+  }
+
   questionEl.addEventListener('input', function () {
     updateCounter();
     if (questionErr.hidden === false) { hideErr(questionErr); setInvalid(questionEl, false); }
@@ -4338,13 +4898,8 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
       if (data && Array.isArray(data.questions)) return data.questions;
       if (data && Array.isArray(data.items)) return data.items;
       if (data && Array.isArray(data.rows)) return data.rows;
-      /* 아직 action=list 를 지원하지 않는 doGet(헬스체크 JSON)이면 조용히 빈 광장으로 */
       return [];
-    }).catch(function (err) {
-      /* 서버가 아직 list를 모르거나 네트워크가 막혀도 에러·팝업 없이 빈 광장 유지 */
-      if (window.console && console.warn) console.warn('[salgu-plaza] 질문 목록을 불러오지 못했어요:', err && err.message ? err.message : err);
-      return null;
-    });
+    }).catch(function () { return null; });
   }
   /* 살구언니 답변 달기/고치기 — 시트에서 답변을 적으면 이 함수로 바로 반영 */
   function setReply(id, reply, at) {
@@ -4369,6 +4924,7 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
     privacyBody.hidden = true;
     privacyToggleText.textContent = '내용 보기';
     privacyChev.textContent = '▾';
+    setSheetFaq(false);
     setSubmitting(false);
     formView.hidden = false;
     doneView.hidden = true;
@@ -4383,7 +4939,7 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
   function closeForm() {
     if (formOverlay.hidden) return;
     formOverlay.hidden = true;
-    if (detailOverlay.hidden) lockScroll(false);
+    releaseScrollIfIdle();
   }
 
   $('formClose').addEventListener('click', closeForm);
@@ -4493,6 +5049,7 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
     privacyBody.hidden = true;
     privacyToggleText.textContent = '내용 보기';
     privacyChev.textContent = '▾';
+    setSheetFaq(false);
     formView.hidden = false;
     doneView.hidden = true;
     sheetBody.scrollTop = 0;
@@ -4502,6 +5059,248 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
   /* ================================================================ 우체통·게시판 */
   $('mailboxBtn').addEventListener('click', function () { openForm(); });
   $('boardBtn').addEventListener('click', function () { setView('list'); });
+
+  /* ================================================================ v2.5 상단 슬림 배너 */
+  var topBanner = $('topBanner');
+  if (topBanner) {
+    topBanner.href = BANNER_URL;   /* v2.6: 살구집 자료 모음(salgu-zip)으로 최종 확정 */
+  }
+
+  /* ================================================================ v2.6 🏪 살구 상점 · 🔔 오픈 알림
+     · 상점 부스(왼쪽 위) → 🏪 살구 상점 시트 (자료집 3종 + 챌린지 오픈 알림 버튼)
+     · 알림 센터 부스(오른쪽 위) → 🔔 챌린지 모집 오픈 알림 시트
+       · 라이브(?live=1): 기존 ENDPOINT_URL(Apps Script doPost)로 POST.
+         닉네임 '알림신청' · 질문 '[오픈 알림] 살블챌/살스챌' · publish_plaza:false 로 보내
+         기존 시트에 그대로 한 줄 append 되고(광장 공개 FALSE → 광장·게시판에는 안 보임),
+         기존 Apps Script 코드는 고칠 필요가 없어요.
+       · PREVIEW_MODE: 실제 전송 없이 완료 화면에서 "미리보기라 전송되지 않음"만 안내해요. */
+  var shopOverlay = $('shopOverlay');
+  var alertOverlay = $('alertOverlay');
+  var alertForm = $('alertForm');
+  var alertFormView = $('alertFormView');
+  var alertDoneView = $('alertDoneView');
+  var alertEmailEl = $('alertEmail');
+  var alertPhoneEl = $('alertPhone');
+  var alertContactErr = $('alertContactErr');
+  var alertConsentEl = $('alertConsent');
+  var alertConsentErr = $('alertConsentErr');
+  var alertPolicyToggle = $('alertPolicyToggle');
+  var alertPolicyBody = $('alertPolicyBody');
+  var alertPolicyToggleText = $('alertPolicyToggleText');
+  var alertPolicyChev = $('alertPolicyChev');
+  var alertSubmitBtn = $('alertSubmitBtn');
+  var alertSubmitLabel = $('alertSubmitLabel');
+  var alertFormAlert = $('alertFormAlert');
+  var alertDoneTitle = $('alertDoneTitle');
+  var alertDoneSub = $('alertDoneSub');
+  var alertBody = $('alertBody');
+  var lastAlertPayload = null;
+  var alertSubmitting = false;
+
+  function anySheetOpen() {
+    return !formOverlay.hidden || !detailOverlay.hidden || !shopOverlay.hidden || !alertOverlay.hidden;
+  }
+  function releaseScrollIfIdle() { if (!anySheetOpen()) lockScroll(false); }
+
+  /* ---- 🏪 살구 상점 시트 ---- */
+  function openShop() {
+    shopOverlay.hidden = false;
+    lockScroll(true);
+    if ($('shopBody')) $('shopBody').scrollTop = 0;
+    window.setTimeout(function () { try { $('shopClose').focus({ preventScroll: true }); } catch (e) {} }, 30);
+  }
+  function closeShop() {
+    if (shopOverlay.hidden) return;
+    shopOverlay.hidden = true;
+    releaseScrollIfIdle();
+  }
+
+  /* ---- 🔔 챌린지 모집 오픈 알림 시트 ---- */
+  function setAlertPolicy(open) {
+    if (!alertPolicyToggle) return;
+    alertPolicyToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    alertPolicyBody.hidden = !open;
+    alertPolicyToggleText.textContent = open ? '내용 접기' : '내용 보기';
+    alertPolicyChev.textContent = open ? '▴' : '▾';
+  }
+  function setAlertSubmitting(on) {
+    alertSubmitting = on;
+    alertSubmitBtn.disabled = on;
+    alertSubmitBtn.classList.toggle('is-busy', on);
+    alertSubmitLabel.textContent = on ? '신청하는 중…' : '알림 신청하기';
+  }
+  function resetAlertForm() {
+    alertForm.reset();              /* 라디오 기본값: 둘 다(checked) · 동의 체크 해제 */
+    hideErr(alertContactErr); hideErr(alertConsentErr); hideErr(alertFormAlert);
+    setInvalid(alertEmailEl, false); setInvalid(alertPhoneEl, false); setInvalid(alertConsentEl, false);
+    setAlertPolicy(false);
+    setAlertSubmitting(false);
+    alertFormView.hidden = false;
+    alertDoneView.hidden = true;
+  }
+  function openAlert() {
+    resetAlertForm();
+    alertOverlay.hidden = false;
+    lockScroll(true);
+    alertBody.scrollTop = 0;
+    window.setTimeout(function () { try { $('alertClose').focus({ preventScroll: true }); } catch (e) {} }, 30);
+  }
+  function closeAlert() {
+    if (alertOverlay.hidden) return;
+    alertOverlay.hidden = true;
+    releaseScrollIfIdle();
+  }
+  function alertPick() {
+    var el = alertForm.querySelector('input[name="alertPick"]:checked');
+    return el ? el.value : 'both';
+  }
+  function validateAlertForm() {
+    var ok = true, firstBad = null;
+    hideErr(alertContactErr); hideErr(alertConsentErr); hideErr(alertFormAlert);
+    setInvalid(alertEmailEl, false); setInvalid(alertPhoneEl, false); setInvalid(alertConsentEl, false);
+    var email = trim(alertEmailEl.value);
+    var phone = trim(alertPhoneEl.value);
+    if (email === '' && phone === '') {
+      showErr(alertContactErr, '이메일과 휴대폰 번호 중 하나는 꼭 적어 주세요.');
+      setInvalid(alertEmailEl, true); setInvalid(alertPhoneEl, true); ok = false; firstBad = firstBad || alertEmailEl;
+    } else {
+      if (email !== '' && !EMAIL_RE.test(email)) {
+        showErr(alertContactErr, '이메일 주소를 다시 확인해 주세요. (예: salgu@example.com)');
+        setInvalid(alertEmailEl, true); ok = false; firstBad = firstBad || alertEmailEl;
+      }
+      if (phone !== '') {
+        var digits = phone.replace(/[^0-9]/g, '');
+        var phoneCharsOk = /^[0-9+\-()\s]+$/.test(phone);
+        if (!phoneCharsOk || digits.length < 9 || digits.length > 13) {
+          showErr(alertContactErr, '휴대폰 번호를 다시 확인해 주세요. (예: 010-1234-5678)');
+          setInvalid(alertPhoneEl, true); ok = false; firstBad = firstBad || alertPhoneEl;
+        }
+      }
+    }
+    if (!alertConsentEl.checked) {
+      showErr(alertConsentErr, '광고성 정보 수신·연락처 수집·이용에 동의해 주세요. (필수)');
+      setInvalid(alertConsentEl, true); ok = false; firstBad = firstBad || alertConsentEl;
+    }
+    if (!ok && firstBad) {
+      try { firstBad.focus({ preventScroll: false }); } catch (e) { firstBad.focus(); }
+      if (firstBad === alertConsentEl) { scrollToEl(alertConsentEl.parentNode); }
+    }
+    return ok;
+  }
+  function buildAlertPayload() {
+    var pick = alertPick();
+    var blog = (pick === 'blog' || pick === 'both');
+    var story = (pick === 'story' || pick === 'both');
+    var names = [];
+    if (blog) names.push('살블챌');
+    if (story) names.push('살스챌');
+    var notifyLabels = [];
+    if (blog) notifyLabels.push('살블챌 (블로그 챌린지)');
+    if (story) notifyLabels.push('살스챌 (인스타/스토리 챌린지)');
+    return {
+      nickname: '알림신청',
+      question: '[오픈 알림] ' + names.join('/'),
+      email: trim(alertEmailEl.value),
+      phone: trim(alertPhoneEl.value),
+      privacy: true,
+      ads: true,
+      notify_blog: blog,
+      notify_story: story,
+      notify: notifyLabels.join(', '),
+      publish_plaza: false,
+      avatar: '',
+      kind: 'open_alert',
+      page: 'salgu-plaza',
+      preview: PREVIEW_MODE,
+      sent_at: new Date().toISOString()
+    };
+  }
+  function showAlertDone(payload, isPreview) {
+    var names = [];
+    if (payload.notify_blog) names.push('살블챌');
+    if (payload.notify_story) names.push('살스챌');
+    var channels = [];
+    if (payload.email) channels.push('이메일');
+    if (payload.phone) channels.push('문자');
+    alertDoneSub.innerHTML = '';
+    if (isPreview) {
+      alertDoneTitle.textContent = '미리보기 모드예요 — 아직 전송되지 않았어요!';
+      alertDoneSub.appendChild(document.createTextNode('지금은 시안 미리보기(PREVIEW_MODE)라 실제로 저장되지는 않았어요. 라이브(?live=1)에서 이 버튼을 누르면 알림 센터에 「' + payload.question + '」 신청으로 접수돼요. '));
+      var bp = document.createElement('b');
+      bp.textContent = '신청 연락처: ' + channels.join('·');
+      alertDoneSub.appendChild(bp);
+    } else {
+      alertDoneTitle.textContent = '알림 신청 완료! 🔔';
+      alertDoneSub.appendChild(document.createTextNode('「' + names.join('·') + '」 모집이 열리면 '));
+      var bc = document.createElement('b');
+      bc.textContent = channels.join('·') + '로';
+      alertDoneSub.appendChild(bc);
+      alertDoneSub.appendChild(document.createTextNode(' 제일 먼저 알려드릴게요 🍑'));
+    }
+    alertFormView.hidden = true;
+    alertDoneView.hidden = false;
+    alertBody.scrollTop = 0;
+    try { $('alertDoneCloseBtn').focus({ preventScroll: true }); } catch (e) {}
+  }
+
+  if (shopOverlay) {
+    $('shopClose').addEventListener('click', closeShop);
+    shopOverlay.addEventListener('click', function (ev) { if (ev.target === shopOverlay) closeShop(); });
+    $('shopToAlertBtn').addEventListener('click', function () { closeShop(); openAlert(); });
+  }
+  if ($('shopBoothBtn')) $('shopBoothBtn').addEventListener('click', openShop);
+  if ($('alertBoothBtn')) $('alertBoothBtn').addEventListener('click', openAlert);
+  if (alertOverlay) {
+    $('alertClose').addEventListener('click', closeAlert);
+    alertOverlay.addEventListener('click', function (ev) { if (ev.target === alertOverlay) closeAlert(); });
+    $('alertDoneCloseBtn').addEventListener('click', closeAlert);
+    alertPolicyToggle.addEventListener('click', function () {
+      setAlertPolicy(alertPolicyToggle.getAttribute('aria-expanded') !== 'true');
+    });
+    alertEmailEl.addEventListener('input', function () {
+      if (!alertContactErr.hidden) { hideErr(alertContactErr); setInvalid(alertEmailEl, false); setInvalid(alertPhoneEl, false); }
+    });
+    alertPhoneEl.addEventListener('input', function () {
+      if (!alertContactErr.hidden) { hideErr(alertContactErr); setInvalid(alertEmailEl, false); setInvalid(alertPhoneEl, false); }
+    });
+    alertConsentEl.addEventListener('change', function () {
+      if (alertConsentEl.checked) { hideErr(alertConsentErr); setInvalid(alertConsentEl, false); }
+    });
+    alertForm.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      if (alertSubmitting) return;
+      if (!validateAlertForm()) return;
+      var payload = buildAlertPayload();
+      lastAlertPayload = payload;
+      hideErr(alertFormAlert);
+      setAlertSubmitting(true);
+      if (PREVIEW_MODE) {
+        window.setTimeout(function () {
+          setAlertSubmitting(false);
+          showAlertDone(payload, true);
+        }, 450);
+        return;
+      }
+      if (!hasEndpoint()) {
+        setAlertSubmitting(false);
+        showErr(alertFormAlert, '연동 URL이 아직 설정되지 않았어요. ENDPOINT_URL을 확인해 주세요.');
+        scrollToEl(alertFormAlert);
+        return;
+      }
+      sendLetter(payload).then(function () {
+        setAlertSubmitting(false);
+        showAlertDone(payload, false);
+      }).catch(function (err) {
+        setAlertSubmitting(false);
+        if (err && err.name === 'AbortError') {
+          showErr(alertFormAlert, '전송 확인이 조금 늦어지고 있어요. 이미 접수되었을 수 있으니 잠시 후에도 걱정되시면 다시 신청해 주세요.');
+        } else {
+          showErr(alertFormAlert, '신청을 보내지 못했어요. 인터넷 연결을 확인하시고 다시 한 번 눌러 주세요.');
+        }
+        scrollToEl(alertFormAlert);
+      });
+    });
+  }
 
   /* ================================================================ v2.4 산책하는 살구언니 */
   heroPlaceDom();
@@ -4520,6 +5319,8 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
   /* ================================================================ ESC */
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Escape') return;
+    if (!shopOverlay.hidden) { closeShop(); return; }
+    if (!alertOverlay.hidden) { closeAlert(); return; }
     if (!formOverlay.hidden) { closeForm(); return; }
     if (!detailOverlay.hidden) { closeDetail(); }
   });
@@ -4533,7 +5334,7 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
   updateCounter();
   heroCycleStart();
   ensureLoop();
-  /* 라이브에서는 구글 시트의 광장 공개 질문 + 답변을 불러와요 (실패해도 조용히 빈 광장 유지) */
+  /* 라이브(?live=1)에서는 구글 시트의 광장 공개 질문 + 답변을 불러와요 (미리보기는 로컬만) */
   if (!PREVIEW_MODE) {
     fetchPlazaQuestions().then(function (rows) {
       if (rows) loadQuestions(rows);
