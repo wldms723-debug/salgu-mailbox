@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#D94B43" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2B1513" media="(prefers-color-scheme: dark)">
+<title>살구 우체통 · 살구언니에게 질문 남기기</title>
+<meta name="description" content="살구언니에게 질문을 편지처럼 남겨 주세요. 궁금한 점, 고민, 다뤄 줬으면 하는 이야기를 남기면 살구언니가 답장드려요.">
+<meta property="og:title" content="살구 우체통 · 살구언니에게 질문 남기기">
+<meta property="og:description" content="궁금한 점, 고민, 다뤄 줬으면 하는 이야기를 편지처럼 남겨 주세요. 살블챌·살스챌 모집 알림도 신청할 수 있어요!">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23D94B43'/%3E%3Crect x='2' y='4' width='12' height='8' fill='%23FFF8EC'/%3E%3Cpath d='M2 4l6 4 6-4' fill='none' stroke='%232E2220' stroke-width='1.5'/%3E%3C/svg%3E">
+
+<!-- 도트 폰트 2종: 외부 CDN이 막혀도 아래 fallback 글꼴로 깔끔하게 보이게 해 두었어요 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+
+<style>
+/* ==========================================================================
+   살구 우체통 — 외부 공유용 질문·알림 접수 페이지 (GitHub Pages 단독 HTML)
+
+   · 미니앱 '살구 우체통'(mini-apps/salgu-mailbox)과 같은 "살구 포스트박스" 도트 디자인.
+     바탕은 우체통 빨강(#D94B43) + 점 도트, 크림 편지지(#FFF8EC), 잉크 테두리 3px,
+     하드 섀도우(4px 4px 0 #2E2220). 다크모드는 "밤의 우체통"(버건디 #2B1513 +
+     가로등 크림 #E8C98A 테두리·글자).
+   · 폰트: Galmuri11(한글 도트 본문·제목) + Press Start 2P(영문 배지·라벨).
+     외부 CDN 실패 시 system-ui / sans-serif / monospace로 자동 대체.
+   · 귀여운 도트 캐릭터 '살구언니': 살구빛 머리 + 볼터치 + 편지 든 모습 (인라인 SVG).
+   · 제출은 Apps Script 웹앱으로 text/plain(JSON) POST + mode:'no-cors'
+     → CORS 프리플라이트 없이 시트에 한 줄 저장.
+   · alert / confirm / prompt 미사용. 모든 오류·완료 안내는 페이지 안에서 처리.
+   ========================================================================== */
+
+:root{
+  color-scheme: light dark;
+
+  --ground: #D94B43;
+  --ground-dot: #C63F38;
+  --ground-deep: #B9362F;
+
+  --paper: #FFF8EC;
+  --paper-2: #FFFDF6;
+  --flap: #F1DEC0;
+  --line: #E6D0AC;
+  --sheet-line: #EAD6B2;
+
+  --text: #2E2220;
+  --text-soft: #5C4139;
+  --border: #2E2220;
+  --shadow: #2E2220;
+
+  --chip-bg: #FFE3C0;
+  --chip-text: #3B2820;
+  --chip-line: #C9A271;
+  --chip-quiet-bg: #F6E7CC;
+
+  --btn-bg: #FFF6E6;
+  --btn-text: #2E2220;
+
+  --badge-bg: #C4362F;
+  --badge-text: #FFF8EC;
+  --accent: #FFC857;
+  --accent-text: #2E2220;
+
+  --input-bg: #FFFDF6;
+  --placeholder: #7C6258;
+  --error: #B3261E;
+  --error-bg: #FFF0EE;
+  --focus: #2E2220;
+
+  --title-cream: #FFF8EC;
+  --ribbon-bg: #FFF8EC;
+  --ribbon-text: #2E2220;
+
+  --mb-red: #D94B43;
+  --mb-red-light: #E56B55;
+  --mb-red-dark: #B9362F;
+  --mb-ink: #2E2220;
+  --mb-cream: #FFF3DC;
+  --mb-flap: #F1DEC0;
+  --wood: #8A5A3C;
+  --wood-dark: #6B422B;
+  --flag: #FF4B3A;
+  --cloud: #FFE8CC;
+  --spark: #FFC857;
+
+  --ch-hair: #F4A261;
+  --ch-hair-l: #FFD0A6;
+  --ch-hair-d: #D98244;
+  --ch-skin: #FFE6CE;
+  --ch-blush: #FF8F8F;
+  --ch-eye-l: #FFFFFF;
+  --ch-sweater: #E56B55;
+  --ch-sweater-d: #C9473C;
+  --ch-collar: #FFF8EC;
+  --ch-env: #FFFDF6;
+  --ch-flap: #F1DEC0;
+  --ch-seal: #D94B43;
+  --ch-fruit: #FF9F43;
+  --ch-fruit-l: #FFD08A;
+  --ch-leaf: #6BA368;
+  --ch-shoe: #5C3A27;
+
+  --radius: 6px;
+  --font: 'Galmuri11', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
+  --font-px: 'Press Start 2P', 'Galmuri11', ui-monospace, 'Courier New', monospace;
+}
+
+@media (prefers-color-scheme: dark){
+  :root{
+    --ground: #2B1513;
+    --ground-dot: #3B1F1B;
+    --ground-deep: #1E0E0C;
+
+    --paper: #35231F;
+    --paper-2: #3C2823;
+    --flap: #45302A;
+    --line: #523A32;
+    --sheet-line: #4C3630;
+
+    --text: #FBEFD9;
+    --text-soft: #DCC3A2;
+    --border: #E8C98A;
+    --shadow: #120807;
+
+    --chip-bg: #4A332C;
+    --chip-text: #FFE9C7;
+    --chip-line: #6E4C3E;
+    --chip-quiet-bg: #3F2B25;
+
+    --btn-bg: #3E2A25;
+    --btn-text: #FBEFD9;
+
+    --badge-bg: #F2B24C;
+    --badge-text: #2B1513;
+    --accent: #F2B24C;
+    --accent-text: #2B1513;
+
+    --input-bg: #2E1D1A;
+    --placeholder: #B79A82;
+    --error: #FFB4AB;
+    --error-bg: #4A2421;
+    --focus: #E8C98A;
+
+    --title-cream: #FFF1D6;
+    --ribbon-bg: #3E2A25;
+    --ribbon-text: #FBEFD9;
+
+    --mb-red: #C9473C;
+    --mb-red-light: #DA5C4B;
+    --mb-red-dark: #A8342C;
+    --mb-ink: #1C0E0C;
+    --mb-cream: #F2E3C8;
+    --mb-flap: #D9C4A2;
+    --wood: #7A4E34;
+    --wood-dark: #5C3A27;
+    --flag: #FF6A55;
+    --cloud: #4A2E28;
+    --spark: #F2B24C;
+
+    --ch-hair: #E08E52;
+    --ch-hair-l: #F7C08F;
+    --ch-hair-d: #B46A3C;
+    --ch-skin: #FFDCC0;
+    --ch-blush: #F27E7E;
+    --ch-eye-l: #FFF8EC;
+    --ch-sweater: #C9473C;
+    --ch-sweater-d: #A8342C;
+    --ch-collar: #F2E3C8;
+    --ch-env: #F2E3C8;
+    --ch-flap: #D9C4A2;
+    --ch-seal: #C4362F;
+    --ch-fruit: #FF9F43;
+    --ch-fruit-l: #FFD08A;
+    --ch-leaf: #6BA368;
+    --ch-shoe: #3A2418;
+  }
+}
+
+*, *::before, *::after{ box-sizing: border-box; }
+
+html{
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body{
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text);
+  background-color: var(--ground);
+  background-image: radial-gradient(var(--ground-dot) 1.6px, transparent 1.7px);
+  background-size: 14px 14px;
+  overflow-x: hidden;
+}
+
+[hidden]{ display: none !important; }
+
+button, input, textarea{ font-family: inherit; font-size: inherit; color: inherit; }
+button{ cursor: pointer; }
+
+:focus-visible{
+  outline: 3px dashed var(--focus);
+  outline-offset: 2px;
+}
+
+.px{ font-family: var(--font-px); font-weight: normal; letter-spacing: 0; }
+
+/* ------------------------------------------------------------------ 히어로 */
+
+.hero{
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  padding: calc(14px + env(safe-area-inset-top)) 16px 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  text-align: center;
+}
+
+.hero-inner{
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 680px;
+}
+
+.hero-stage{
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+}
+
+.hero-mailbox{
+  width: 132px;
+  height: 113px;
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.mailbox{
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(4px 4px 0 rgba(0, 0, 0, .28));
+}
+
+.mbi{ fill: var(--mb-ink); }
+.mb-r{ fill: var(--mb-red); }
+.mb-l{ fill: var(--mb-red-light); }
+.mb-d{ fill: var(--mb-red-dark); }
+.mb-cream{ fill: var(--mb-cream); }
+.mb-flap{ fill: var(--mb-flap); }
+.mb-wood{ fill: var(--wood); }
+.mb-wood-d{ fill: var(--wood-dark); }
+.mb-flag{ fill: var(--flag); }
+.mb-cloud{ fill: var(--cloud); }
+.mb-spark{ fill: var(--spark); }
+
+/* 살구언니 도트 캐릭터 */
+.hero-char{
+  position: relative;
+  flex: none;
+  width: 100px;
+  padding-top: 30px;
+}
+
+.char{
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, .28));
+}
+
+.ch-ink{ fill: var(--mb-ink); }
+.ch-skin{ fill: var(--ch-skin); }
+.ch-hair{ fill: var(--ch-hair); }
+.ch-hair-l{ fill: var(--ch-hair-l); }
+.ch-hair-d{ fill: var(--ch-hair-d); }
+.ch-eye{ fill: var(--mb-ink); }
+.ch-eye-l{ fill: var(--ch-eye-l); }
+.ch-blush{ fill: var(--ch-blush); }
+.ch-sweater{ fill: var(--ch-sweater); }
+.ch-sweater-d{ fill: var(--ch-sweater-d); }
+.ch-collar{ fill: var(--ch-collar); }
+.ch-env{ fill: var(--ch-env); }
+.ch-flap{ fill: var(--ch-flap); }
+.ch-seal{ fill: var(--ch-seal); }
+.ch-fruit{ fill: var(--ch-fruit); }
+.ch-fruit-l{ fill: var(--ch-fruit-l); }
+.ch-leaf{ fill: var(--ch-leaf); }
+.ch-shoe{ fill: var(--ch-shoe); }
+
+.hero-bubble{
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-block;
+  padding: 4px 8px;
+  background: var(--paper);
+  color: var(--text);
+  border: 3px solid var(--border);
+  box-shadow: 2px 2px 0 var(--shadow);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.hero-bubble::after{
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 8px;
+  height: 8px;
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--paper);
+  border-right: 3px solid var(--border);
+  border-bottom: 3px solid var(--border);
+}
+
+/* 하늘 장식: 픽셀 구름·반짝이 */
+.cloud{
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  opacity: .85;
+}
+.cloud.c1{ width: 96px; top: 14px; left: -8px; animation: drift 26s steps(24, end) infinite alternate; }
+.cloud.c2{ width: 70px; top: 52px; right: -4px; animation: drift 34s steps(28, end) infinite alternate-reverse; }
+.cloud.c3{ width: 54px; top: 6px; left: 46%; opacity: .55; animation: drift 40s steps(30, end) infinite alternate; }
+
+@keyframes drift{
+  from{ transform: translateX(0); }
+  to{ transform: translateX(22px); }
+}
+
+.spark{
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  animation: twinkle 2.4s steps(2, end) infinite;
+}
+.spark.s1{ width: 12px; top: 30px; left: 16%; }
+.spark.s2{ width: 9px; top: 96px; left: 8%; animation-delay: .8s; }
+.spark.s3{ width: 10px; top: 84px; right: 11%; animation-delay: 1.5s; }
+.spark.s4{ width: 8px; top: 24px; right: 24%; animation-delay: .4s; }
+
+@keyframes twinkle{
+  0%, 100%{ opacity: 1; }
+  50%{ opacity: .25; }
+}
+
+.hero-title{
+  margin: 0;
+  font-size: clamp(30px, 9vw, 42px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 1px;
+  color: var(--title-cream);
+  text-shadow:
+    3px 0 0 var(--mb-ink), -3px 0 0 var(--mb-ink),
+    0 3px 0 var(--mb-ink), 0 -3px 0 var(--mb-ink),
+    3px 3px 0 var(--mb-ink), -3px 3px 0 var(--mb-ink),
+    3px -3px 0 var(--mb-ink), -3px -3px 0 var(--mb-ink),
+    5px 5px 0 rgba(0, 0, 0, .3);
+}
+
+.hero-ribbon{
+  margin: 0;
+  display: inline-block;
+  max-width: 100%;
+  background: var(--ribbon-bg);
+  color: var(--ribbon-text);
+  border: 3px solid var(--border);
+  box-shadow: 3px 3px 0 var(--shadow);
+  padding: 6px 12px;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+/* ------------------------------------------------------------------ 트레이 */
+
+.tray{
+  position: relative;
+  z-index: 2;
+  flex: 1 0 auto;
+  margin: -16px auto 0;
+  max-width: 640px;
+  width: 100%;
+  background: var(--paper);
+  border-top: 3px solid var(--border);
+  border-radius: 14px 14px 0 0;
+  padding: 16px 14px calc(24px + env(safe-area-inset-bottom));
+  min-width: 0;
+}
+
+/* 우표 톱니처럼 생긴 윗 가장자리 장식 */
+.tray::before{
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -12px;
+  height: 10px;
+  pointer-events: none;
+  background: radial-gradient(circle at 6px 10px, var(--paper) 6px, transparent 6.5px) 0 0 / 12px 12px repeat-x;
+}
+
+@media (min-width: 700px){
+  .tray{
+    border-left: 3px solid var(--border);
+    border-right: 3px solid var(--border);
+    box-shadow: 6px 6px 0 var(--shadow);
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+
+.noscript{
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  background: var(--error-bg);
+  color: var(--error);
+  border: 2px dashed var(--error);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* -------------------------------------------------------------------- 인사 */
+
+.intro{
+  margin: 0 0 14px;
+  padding: 13px 14px;
+  background: var(--paper-2);
+  border: 3px dashed var(--border);
+  border-radius: var(--radius);
+  box-shadow: 3px 3px 0 var(--shadow);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.intro p{ margin: 0; }
+
+/* -------------------------------------------------------------- 편지지 폼 */
+
+.letter-card{
+  position: relative;
+  margin: 0;
+  padding: 14px 14px 18px;
+  background: var(--paper-2);
+  border: 3px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 4px 4px 0 var(--shadow);
+  min-width: 0;
+}
+
+.letter-head{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  margin-bottom: 4px;
+  border-bottom: 2px dashed var(--line);
+}
+
+.letter-title{
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.stamp{
+  flex: none;
+  width: 30px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  background: var(--badge-bg);
+  color: var(--badge-text);
+  border: 2px solid var(--border);
+  outline: 2px dotted var(--paper-2);
+  outline-offset: -6px;
+  font-size: 14px;
+  line-height: 1;
+  transform: rotate(3deg);
+}
+
+.field{
+  margin: 18px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.label{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.tag{
+  display: inline-block;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  border: 2px solid var(--border);
+  border-radius: 3px;
+  white-space: nowrap;
+}
+.tag-req{
+  background: var(--badge-bg);
+  color: var(--badge-text);
+}
+.tag-opt{
+  background: var(--chip-quiet-bg);
+  color: var(--text-soft);
+  border-color: var(--chip-line);
+}
+
+.hint{
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-soft);
+  overflow-wrap: anywhere;
+}
+.hint b{ color: var(--text); }
+
+.input{
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 12px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--input-bg);
+  border: 3px solid var(--border);
+  border-radius: 4px;
+  box-shadow: 2px 2px 0 var(--shadow);
+  -webkit-appearance: none;
+  appearance: none;
+}
+.input::placeholder{ color: var(--placeholder); opacity: 1; }
+.input:focus{ outline: 3px dashed var(--focus); outline-offset: 2px; }
+.input[aria-invalid="true"]{
+  border-color: var(--error);
+  background: var(--error-bg);
+}
+
+textarea.input{
+  min-height: 136px;
+  line-height: 1.65;
+  resize: vertical;
+}
+
+.field-foot{
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.field-foot .error{ flex: 1 1 auto; }
+
+.counter{
+  flex: none;
+  margin-left: auto;
+  padding-top: 7px;
+  font-size: 11px;
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+
+.error{
+  margin: 6px 0 0;
+  padding: 6px 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--error);
+  background: var(--error-bg);
+  border: 2px dotted var(--error);
+  border-radius: 3px;
+  overflow-wrap: anywhere;
+}
+
+.contact-grid{
+  display: grid;
+  margin-top: 10px;
+  gap: 10px;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 520px){
+  .contact-grid{ grid-template-columns: 1fr 1fr; }
+}
+.subfield label{
+  display: block;
+  margin: 0 0 4px 2px;
+  font-size: 12.5px;
+  color: var(--text-soft);
+}
+
+/* 체크박스 공통 (커스텀 도트 박스) */
+.check{
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 48px;
+  padding: 11px 12px;
+  background: var(--paper);
+  color: var(--text);
+  border: 3px solid var(--border);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--shadow);
+  font-size: 14px;
+  line-height: 1.45;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.check:active{ transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--shadow); }
+
+.check input{
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.check-box{
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  display: grid;
+  place-items: center;
+  background: var(--input-bg);
+  border: 3px solid var(--border);
+  border-radius: 3px;
+  box-shadow: 2px 2px 0 var(--shadow);
+  color: var(--badge-text);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+.check input:checked + .check-box{
+  background: var(--badge-bg);
+}
+.check input:checked + .check-box::after{
+  content: "✓";
+}
+.check input:focus-visible + .check-box{
+  outline: 3px dashed var(--focus);
+  outline-offset: 2px;
+}
+.check input[aria-invalid="true"] + .check-box{
+  border-color: var(--error);
+}
+
+.check-text{ min-width: 0; overflow-wrap: anywhere; }
+.check-text b{ font-weight: 700; }
+.check-text .sub{
+  display: block;
+  margin-top: 1px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-soft);
+}
+
+.picks{
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 520px){
+  .picks{ grid-template-columns: 1fr 1fr; }
+}
+
+.consent-block{ margin-top: 18px; }
+
+.acc-btn{
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 6px 0 0 32px;
+  padding: 0 12px;
+  background: var(--chip-quiet-bg);
+  color: var(--text);
+  border: 2px dotted var(--border);
+  border-radius: 4px;
+  font-size: 12.5px;
+  line-height: 1.2;
+}
+.acc-btn:active{ transform: translate(1px, 1px); }
+.acc-btn[aria-expanded="true"]{ border-style: solid; }
+.acc-chev{ font-size: 11px; line-height: 1; }
+
+.acc-body{
+  margin: 8px 0 0 32px;
+  padding: 12px 10px 10px;
+  background: var(--paper);
+  border: 2px dotted var(--chip-line);
+  border-radius: 4px;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--text-soft);
+}
+
+.policy{ margin: 0; display: grid; gap: 7px; }
+.policy .p-row{ display: flex; gap: 8px; }
+.policy dt{
+  flex: 0 0 86px;
+  font-weight: 700;
+  color: var(--text);
+}
+.policy dd{ margin: 0; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.policy .policy-note{
+  margin: 2px 0 0;
+  padding-top: 7px;
+  border-top: 2px dashed var(--line);
+  font-size: 12px;
+}
+
+@media (max-width: 420px){
+  .policy .p-row{ display: block; }
+  .policy dt{ flex: none; }
+}
+
+.submit-btn{
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 20px;
+  min-height: 58px;
+  padding: 10px 16px;
+  background: var(--accent);
+  color: var(--accent-text);
+  border: 3px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 var(--shadow);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: .5px;
+  -webkit-tap-highlight-color: transparent;
+}
+.submit-btn:active{ transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--shadow); }
+.submit-btn:disabled{ opacity: .72; cursor: default; }
+.submit-btn.is-busy .submit-emoji{ display: inline-block; animation: mail-hop .5s steps(2, end) infinite; }
+
+@keyframes mail-hop{
+  0%, 100%{ transform: translateY(0); }
+  50%{ transform: translateY(-4px); }
+}
+
+.form-note{
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+.form-alert{
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: var(--error-bg);
+  color: var(--error);
+  border: 3px solid var(--error);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--shadow);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+/* ---------------------------------------------------------- 완료·안내 카드 */
+
+.result-card{
+  margin-top: 6px;
+  padding: 26px 16px 22px;
+  text-align: center;
+  background: var(--paper-2);
+  border: 3px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 4px 4px 0 var(--shadow);
+}
+
+.result-art{
+  width: 104px;
+  height: 84px;
+  margin: 0 auto 8px;
+}
+.result-art svg{ width: 100%; height: 100%; display: block; }
+.de-ink{ fill: var(--mb-ink); }
+.de-paper{ fill: var(--mb-cream); }
+.de-flap{ fill: var(--mb-flap); }
+.de-seal{ fill: var(--mb-red); }
+.de-spark{ fill: var(--spark); }
+
+.result-title{
+  margin: 0 0 8px;
+  font-size: clamp(19px, 5.4vw, 24px);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.result-sub{
+  margin: 0 auto 18px;
+  max-width: 420px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-soft);
+  overflow-wrap: anywhere;
+}
+.result-sub b{ color: var(--text); }
+
+.btn{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 50px;
+  padding: 8px 18px;
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  border: 3px solid var(--border);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--shadow);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:active{ transform: translate(3px, 3px); box-shadow: none; }
+
+.btn.primary{
+  background: var(--accent);
+  color: var(--accent-text);
+  min-height: 54px;
+  font-size: 16px;
+}
+
+.setup-box{
+  margin: 0 auto 18px;
+  max-width: 460px;
+  padding: 12px 12px 10px;
+  text-align: left;
+  background: var(--paper);
+  border: 2px dotted var(--chip-line);
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--text-soft);
+}
+.setup-box p{ margin: 0 0 6px; }
+.setup-box ol{ margin: 0 0 8px; padding-left: 18px; }
+.setup-box li{ margin-bottom: 4px; }
+.setup-box code{
+  font-family: ui-monospace, 'Courier New', monospace;
+  font-size: 12px;
+  padding: 1px 4px;
+  background: var(--chip-quiet-bg);
+  color: var(--text);
+  border: 1px solid var(--chip-line);
+  border-radius: 2px;
+  overflow-wrap: anywhere;
+}
+.setup-note{ margin: 0 !important; font-size: 12px; }
+
+/* -------------------------------------------------------------------- 푸터 */
+
+.foot{
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 2px dashed var(--line);
+  text-align: center;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--text-soft);
+}
+.foot p{ margin: 0; }
+
+/* --------------------------------------------------------------- 모션 배려 */
+
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .cloud{ animation: none !important; }
+  .spark{ animation: none !important; }
+}
+
+@media (min-width: 700px){
+  .hero{ padding-top: calc(22px + env(safe-area-inset-top)); }
+  .hero-mailbox{ width: 150px; height: 128px; }
+  .hero-char{ width: 112px; }
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <svg class="cloud c1" viewBox="0 0 40 16" aria-hidden="true">
+    <rect class="mb-cloud" x="9" y="1" width="14" height="3"/>
+    <rect class="mb-cloud" x="5" y="4" width="26" height="4"/>
+    <rect class="mb-cloud" x="1" y="8" width="36" height="4"/>
+    <rect class="mb-cloud" x="10" y="12" width="22" height="2"/>
+  </svg>
+  <svg class="cloud c2" viewBox="0 0 40 16" aria-hidden="true">
+    <rect class="mb-cloud" x="10" y="1" width="12" height="3"/>
+    <rect class="mb-cloud" x="5" y="4" width="24" height="4"/>
+    <rect class="mb-cloud" x="1" y="8" width="34" height="4"/>
+    <rect class="mb-cloud" x="9" y="12" width="20" height="2"/>
+  </svg>
+  <svg class="cloud c3" viewBox="0 0 40 16" aria-hidden="true">
+    <rect class="mb-cloud" x="9" y="1" width="14" height="3"/>
+    <rect class="mb-cloud" x="4" y="4" width="28" height="4"/>
+    <rect class="mb-cloud" x="1" y="8" width="34" height="4"/>
+  </svg>
+  <svg class="spark s1" viewBox="0 0 8 8" aria-hidden="true"><path class="mb-spark" d="M3 0h2v3h3v2H5v3H3V5H0V3h3z"/></svg>
+  <svg class="spark s2" viewBox="0 0 8 8" aria-hidden="true"><path class="mb-spark" d="M3 0h2v3h3v2H5v3H3V5H0V3h3z"/></svg>
+  <svg class="spark s3" viewBox="0 0 8 8" aria-hidden="true"><path class="mb-spark" d="M3 0h2v3h3v2H5v3H3V5H0V3h3z"/></svg>
+  <svg class="spark s4" viewBox="0 0 8 8" aria-hidden="true"><path class="mb-spark" d="M3 0h2v3h3v2H5v3H3V5H0V3h3z"/></svg>
+
+  <div class="hero-inner">
+    <div class="hero-stage">
+      <div class="hero-mailbox">
+        <svg class="mailbox" viewBox="0 0 56 48" role="img" aria-label="빨간 깃발이 올라간 살구빛 도트 우체통">
+          <!-- 잉크 실루엣 -->
+          <g class="mbi">
+            <rect x="12" y="2" width="26" height="3"/>
+            <rect x="9" y="5" width="32" height="3"/>
+            <rect x="7" y="8" width="36" height="22"/>
+            <rect x="20" y="29" width="10" height="14"/>
+            <rect x="13" y="41" width="24" height="5"/>
+            <rect x="42" y="2" width="3" height="28"/>
+          </g>
+          <!-- 받침 기둥 -->
+          <rect class="mb-wood" x="21" y="30" width="8" height="12"/>
+          <rect class="mb-wood-d" x="26" y="30" width="3" height="12"/>
+          <rect class="mb-wood-d" x="14" y="42" width="22" height="3"/>
+          <!-- 우체통 몸통 -->
+          <rect class="mb-l" x="13" y="3" width="24" height="2"/>
+          <rect class="mb-l" x="10" y="6" width="30" height="2"/>
+          <rect class="mb-r" x="8" y="9" width="34" height="20"/>
+          <rect class="mb-d" x="8" y="23" width="34" height="6"/>
+          <rect class="mb-l" x="10" y="9" width="3" height="9"/>
+          <rect class="mb-l" x="37" y="9" width="2" height="2"/>
+          <!-- 투입구에서 살짝 나온 편지 -->
+          <rect class="mbi" x="15" y="12" width="20" height="6"/>
+          <rect class="mb-cream" x="17" y="13" width="16" height="4"/>
+          <rect class="mb-flap" x="17" y="15" width="16" height="1"/>
+          <rect class="mb-flap" x="17" y="13" width="2" height="1"/>
+          <rect class="mb-flap" x="31" y="13" width="2" height="1"/>
+          <!-- 몸통 하트 -->
+          <g class="mb-cream">
+            <rect x="31" y="19" width="2" height="1"/><rect x="34" y="19" width="2" height="1"/>
+            <rect x="31" y="20" width="5" height="2"/>
+            <rect x="32" y="22" width="3" height="1"/>
+            <rect x="33" y="23" width="1" height="1"/>
+          </g>
+          <!-- 깃발: 편지를 기다리는 중이라 위로 쫙 -->
+          <g class="flag-up">
+            <rect class="mbi" x="44" y="2" width="10" height="9"/>
+            <rect class="mb-flag" x="45" y="3" width="8" height="7"/>
+            <rect class="mb-cream" x="46" y="4" width="2" height="2"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="hero-char">
+        <span class="hero-bubble" aria-hidden="true">질문 남겨 주세요!</span>
+        <!-- 살구언니 도트 캐릭터: 살구빛 머리 + 볼터치 + 편지 든 모습 -->
+        <svg class="char" viewBox="0 0 24 28" role="img" aria-label="살구빛 머리에 편지를 들고 있는 도트 캐릭터 살구언니">
+          <!-- 1) 잉크 실루엣 -->
+          <g class="ch-ink">
+            <rect x="7" y="1" width="10" height="1"/>
+            <rect x="5" y="2" width="14" height="2"/>
+            <rect x="4" y="4" width="16" height="1"/>
+            <rect x="3" y="5" width="18" height="10"/>
+            <rect x="4" y="15" width="16" height="1"/>
+            <rect x="6" y="16" width="12" height="1"/>
+            <rect x="9" y="17" width="6" height="1"/>
+            <rect x="5" y="17" width="14" height="8"/>
+            <rect x="2" y="19" width="4" height="5"/>
+            <rect x="18" y="19" width="4" height="5"/>
+            <rect x="7" y="19" width="10" height="7"/>
+            <rect x="6" y="25" width="5" height="3"/>
+            <rect x="13" y="25" width="5" height="3"/>
+          </g>
+          <!-- 2) 얼굴 -->
+          <rect class="ch-skin" x="6" y="8" width="12" height="7"/>
+          <rect class="ch-skin" x="7" y="15" width="10" height="1"/>
+          <rect class="ch-skin" x="8" y="16" width="8" height="1"/>
+          <!-- 3) 목 -->
+          <rect class="ch-skin" x="10" y="17" width="4" height="1"/>
+          <!-- 4) 살구빛 머리 -->
+          <rect class="ch-hair" x="8" y="2" width="8" height="1"/>
+          <rect class="ch-hair" x="6" y="3" width="12" height="1"/>
+          <rect class="ch-hair" x="5" y="4" width="14" height="1"/>
+          <rect class="ch-hair" x="4" y="5" width="16" height="1"/>
+          <rect class="ch-hair" x="4" y="6" width="3" height="10"/>
+          <rect class="ch-hair" x="17" y="6" width="3" height="10"/>
+          <rect class="ch-hair" x="7" y="6" width="10" height="2"/>
+          <rect class="ch-hair" x="6" y="8" width="3" height="1"/>
+          <rect class="ch-hair" x="10" y="8" width="4" height="1"/>
+          <rect class="ch-hair" x="15" y="8" width="3" height="1"/>
+          <!-- 머리카락 하이라이트·음영 -->
+          <rect class="ch-hair-l" x="6" y="4" width="4" height="1"/>
+          <rect class="ch-hair-l" x="5" y="5" width="2" height="1"/>
+          <rect class="ch-hair-l" x="7" y="6" width="3" height="1"/>
+          <rect class="ch-hair-d" x="4" y="12" width="1" height="3"/>
+          <rect class="ch-hair-d" x="19" y="12" width="1" height="3"/>
+          <!-- 살구 머리핀 (살구 열매 + 잎) -->
+          <rect class="ch-fruit" x="16" y="3" width="2" height="1"/>
+          <rect class="ch-fruit" x="15" y="4" width="4" height="2"/>
+          <rect class="ch-fruit" x="16" y="6" width="2" height="1"/>
+          <rect class="ch-fruit-l" x="15" y="4" width="1" height="1"/>
+          <rect class="ch-leaf" x="17" y="2" width="2" height="1"/>
+          <!-- 5) 이목구비 -->
+          <rect class="ch-eye" x="8" y="11" width="2" height="2"/>
+          <rect class="ch-eye" x="14" y="11" width="2" height="2"/>
+          <rect class="ch-eye-l" x="8" y="11" width="1" height="1"/>
+          <rect class="ch-eye-l" x="14" y="11" width="1" height="1"/>
+          <rect class="ch-blush" x="6" y="13" width="2" height="1"/>
+          <rect class="ch-blush" x="16" y="13" width="2" height="1"/>
+          <rect class="ch-eye" x="10" y="14" width="1" height="1"/>
+          <rect class="ch-eye" x="11" y="15" width="2" height="1"/>
+          <rect class="ch-eye" x="13" y="14" width="1" height="1"/>
+          <!-- 6) 스웨터 -->
+          <rect class="ch-sweater" x="6" y="18" width="12" height="7"/>
+          <rect class="ch-sweater" x="3" y="20" width="3" height="3"/>
+          <rect class="ch-sweater" x="18" y="20" width="3" height="3"/>
+          <rect class="ch-collar" x="9" y="18" width="6" height="1"/>
+          <rect class="ch-sweater-d" x="6" y="24" width="12" height="1"/>
+          <!-- 7) 손에 든 편지 -->
+          <rect class="ch-env" x="8" y="20" width="8" height="5"/>
+          <rect class="ch-flap" x="8" y="20" width="8" height="1"/>
+          <rect class="ch-flap" x="9" y="21" width="6" height="1"/>
+          <rect class="ch-flap" x="10" y="22" width="4" height="1"/>
+          <rect class="ch-flap" x="11" y="23" width="2" height="1"/>
+          <g class="ch-seal">
+            <rect x="10" y="22" width="1" height="1"/>
+            <rect x="13" y="22" width="1" height="1"/>
+            <rect x="10" y="23" width="4" height="1"/>
+            <rect x="11" y="24" width="2" height="1"/>
+          </g>
+          <!-- 손 -->
+          <rect class="ch-skin" x="6" y="21" width="2" height="2"/>
+          <rect class="ch-skin" x="16" y="21" width="2" height="2"/>
+          <!-- 8) 신발 -->
+          <rect class="ch-shoe" x="7" y="26" width="3" height="2"/>
+          <rect class="ch-shoe" x="14" y="26" width="3" height="2"/>
+        </svg>
+      </div>
+    </div>
+
+    <h1 class="hero-title">살구 우체통</h1>
+    <p class="hero-ribbon">살구언니에게 질문 남기기 💌</p>
+  </div>
+</header>
+
+<main class="tray">
+  <noscript>
+    <p class="noscript">질문을 남기려면 브라우저에서 JavaScript를 켜 주세요.</p>
+  </noscript>
+
+  <!-- ======================================================== 편지 쓰기 화면 -->
+  <div id="formView">
+    <section class="intro" aria-label="소개">
+      <p>안녕하세요, <b>살구언니</b>예요! 🍑<br>궁금한 점, 고민, 다뤄 줬으면 하는 이야기를 <b>편지처럼</b> 남겨 주세요. 천천히 읽고 답장드릴게요.</p>
+    </section>
+
+    <form id="mailForm" class="letter-card" novalidate>
+      <div class="letter-head">
+        <h2 class="letter-title">질문 편지 쓰기</h2>
+        <span class="stamp" aria-hidden="true">♥</span>
+      </div>
+
+      <!-- 닉네임 -->
+      <div class="field">
+        <label class="label" for="nickname">닉네임 <span class="tag tag-opt">선택</span></label>
+        <input class="input" id="nickname" name="nickname" type="text" maxlength="20" autocomplete="nickname" placeholder="예: 살구러버">
+        <p class="hint" id="nickHint">비워 두면 <b>‘익명의 이웃’</b>으로 접수돼요.</p>
+      </div>
+
+      <!-- 질문 내용 -->
+      <div class="field">
+        <label class="label" for="question">질문 내용 <span class="tag tag-req">필수</span></label>
+        <textarea class="input" id="question" name="question" rows="5" maxlength="1000" required aria-describedby="questionErr questionCount" placeholder="궁금한 점을 편하게 적어 주세요. 예) 살스챌 3기 모집은 언제 열려요?"></textarea>
+        <div class="field-foot">
+          <p class="error" id="questionErr" role="alert" hidden></p>
+          <span class="counter" id="questionCount" aria-hidden="true">0 / 1000</span>
+        </div>
+      </div>
+
+      <!-- 답장 받을 연락처 -->
+      <fieldset class="field">
+        <legend class="label">답장 받을 연락처 <span class="tag tag-req">필수</span></legend>
+        <p class="hint" id="contactHint">이메일·휴대폰 번호 중 <b>하나 이상</b> 꼭 적어 주세요. 답장을 개인적으로 드릴 때 써요.</p>
+        <div class="contact-grid">
+          <div class="subfield">
+            <label for="email">이메일</label>
+            <input class="input" id="email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="salgu@example.com" aria-describedby="contactHint contactErr">
+          </div>
+          <div class="subfield">
+            <label for="phone">휴대폰 번호</label>
+            <input class="input" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="010-0000-0000" aria-describedby="contactHint contactErr">
+          </div>
+        </div>
+        <p class="error" id="contactErr" role="alert" hidden></p>
+      </fieldset>
+
+      <!-- 모집 알림 신청 -->
+      <fieldset class="field">
+        <legend class="label">모집 알림 신청 <span class="tag tag-opt">선택</span></legend>
+        <div class="picks">
+          <label class="check">
+            <input type="checkbox" id="notifyBlog" name="notify_blog">
+            <span class="check-box" aria-hidden="true"></span>
+            <span class="check-text"><b>살블챌</b> (블로그 챌린지)<span class="sub">살블챌 모집이 열리면 알려 드려요</span></span>
+          </label>
+          <label class="check">
+            <input type="checkbox" id="notifyStory" name="notify_story">
+            <span class="check-box" aria-hidden="true"></span>
+            <span class="check-text"><b>살스챌</b> (인스타/스토리 챌린지)<span class="sub">살스챌 모집이 열리면 알려 드려요</span></span>
+          </label>
+        </div>
+        <p class="hint">체크하시면 <b>살블챌·살스챌 모집이 열릴 때</b>만 알림을 보내요. 광고·이벤트 안내는 아래 ‘광고·이벤트 정보 수신’에 따로 동의하셔야 보내요.</p>
+      </fieldset>
+
+      <!-- 개인정보 수집·이용 동의 (필수) -->
+      <div class="consent-block">
+        <label class="check">
+          <input type="checkbox" id="privacy" name="privacy" aria-describedby="privacyErr">
+          <span class="check-box" aria-hidden="true"></span>
+          <span class="check-text"><b>[필수]</b> 개인정보 수집·이용에 동의해요</span>
+        </label>
+        <button type="button" class="acc-btn" id="privacyToggle" aria-expanded="false" aria-controls="privacyBody">
+          <span id="privacyToggleText">내용 보기</span><span class="acc-chev" id="privacyChev" aria-hidden="true">▾</span>
+        </button>
+        <div class="acc-body" id="privacyBody" hidden>
+          <dl class="policy">
+            <div class="p-row">
+              <dt>수집하는 항목</dt>
+              <dd>닉네임(선택), 이메일 또는 휴대폰 번호(필수 중 1개), 질문 내용, 모집 알림 신청 여부</dd>
+            </div>
+            <div class="p-row">
+              <dt>수집·이용 목적</dt>
+              <dd>질문에 대한 답장·회신, 살블챌·살스챌 모집 알림 발송</dd>
+            </div>
+            <div class="p-row">
+              <dt>보유 및 이용 기간</dt>
+              <dd>수집일부터 1년 뒤 파기 (삭제를 요청하시면 바로 파기해요)</dd>
+            </div>
+            <div class="p-row">
+              <dt>동의를 거부할 권리</dt>
+              <dd>동의를 거부하실 수 있지만, 거부하시면 질문 접수와 답장이 어려워요.</dd>
+            </div>
+          </dl>
+          <p class="policy-note">남겨 주신 내용은 살구언니가 직접 관리하는 비공개 시트에만 저장되고, 제3자에게 제공하지 않아요.</p>
+        </div>
+        <p class="error" id="privacyErr" role="alert" hidden></p>
+      </div>
+
+      <!-- 광고·이벤트 정보 수신 동의 (선택) -->
+      <div class="consent-block">
+        <label class="check">
+          <input type="checkbox" id="ads" name="ads">
+          <span class="check-box" aria-hidden="true"></span>
+          <span class="check-text"><b>[선택]</b> 광고·이벤트 정보 수신에 동의해요<span class="sub">살구언니의 새 소식·이벤트 안내를 받아 볼래요</span></span>
+        </label>
+        <p class="hint">동의하지 않으셔도 질문 접수와 모집 알림 신청은 그대로 돼요. 동의하신 분께만 광고·이벤트 소식을 보내요.</p>
+      </div>
+
+      <button type="submit" class="submit-btn" id="submitBtn">
+        <span class="submit-label" id="submitLabel">편지 보내기</span>
+        <span class="submit-emoji" aria-hidden="true">💌</span>
+      </button>
+      <p class="form-note">보내기를 누르면 편지가 <b>살구 우체통</b>에 쏙 들어가요.</p>
+      <p class="form-alert" id="formAlert" role="alert" hidden></p>
+    </form>
+  </div>
+
+  <!-- ======================================================== 완료 화면 -->
+  <section class="result-card" id="doneView" hidden aria-labelledby="doneTitle">
+    <div class="result-art" aria-hidden="true">
+      <svg viewBox="0 0 20 16">
+        <rect class="de-ink" x="1" y="2" width="18" height="12"/>
+        <rect class="de-paper" x="2" y="3" width="16" height="10"/>
+        <rect class="de-flap" x="2" y="3" width="16" height="1"/>
+        <rect class="de-flap" x="4" y="4" width="12" height="1"/>
+        <rect class="de-flap" x="7" y="5" width="6" height="1"/>
+        <rect class="de-flap" x="9" y="6" width="2" height="1"/>
+        <g class="de-seal">
+          <rect x="7" y="8" width="2" height="1"/>
+          <rect x="11" y="8" width="2" height="1"/>
+          <rect x="7" y="9" width="6" height="1"/>
+          <rect x="8" y="10" width="4" height="1"/>
+          <rect x="9" y="11" width="2" height="1"/>
+        </g>
+        <rect class="de-spark" x="17" y="0" width="2" height="1"/>
+        <rect class="de-spark" x="18" y="1" width="1" height="2"/>
+        <rect class="de-spark" x="1" y="0" width="1" height="2"/>
+        <rect class="de-spark" x="0" y="1" width="2" height="1"/>
+      </svg>
+    </div>
+    <h2 class="result-title" id="doneTitle">편지가 살구 우체통에 쏙 들어갔어요! 💌</h2>
+    <p class="result-sub" id="doneSub">소중한 질문 고마워요! 살구언니가 확인하고 <b>답장드릴게요.</b></p>
+    <button type="button" class="btn primary" id="writeMoreBtn">편지 하나 더 쓰기</button>
+  </section>
+
+  <!-- ======================================================== 연동 URL 미설정 안내 -->
+  <section class="result-card" id="setupView" hidden aria-labelledby="setupTitle">
+    <p class="setup-emoji" style="margin:0 0 6px; font-size:30px;" aria-hidden="true">🔧📮</p>
+    <h2 class="result-title" id="setupTitle">연동 URL이 아직 설정되지 않았어요</h2>
+    <p class="result-sub">지금은 <b>미리보기 모드</b>예요. 쓰신 편지는 아직 보내지지 않았어요.</p>
+    <div class="setup-box">
+      <p><b>연결 방법 (5분)</b></p>
+      <ol>
+        <li>구글 시트에서 <code>확장 프로그램 → Apps Script</code>를 열고 <code>Code.gs</code>를 붙여넣은 뒤 <b>웹 앱</b>으로 배포해요. (액세스: 모든 사용자)</li>
+        <li>발급된 웹 앱 URL을 <code>index.html</code> 맨 아래 스크립트의 <code>ENDPOINT_URL</code>에 붙여넣고 저장해요.</li>
+      </ol>
+      <p class="setup-note">자세한 순서는 같은 폴더의 <code>README.md</code>에 있어요.</p>
+    </div>
+    <button type="button" class="btn" id="backToFormBtn">← 편지로 돌아가기</button>
+  </section>
+
+  <footer class="foot">
+    <p>📮 살구 우체통 · 남겨 주신 내용은 살구언니에게만 전달돼요.</p>
+  </footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ======================================================================
+     ★★★ 여기 하나만 바꾸면 끝! ★★★
+     구글 시트 → 확장 프로그램 → Apps Script → 배포 → 새 배포 → 웹 앱
+     에서 복사한 웹 앱 URL을 아래 따옴표 사이에 붙여넣어 주세요.
+     예) 'https://script.google.com/macros/s/AKfycb.../exec'
+     ====================================================================== */
+  var ENDPOINT_URL = 'https://script.google.com/macros/s/AKfycbzDlur7Hjv6O3i5pq-1DV62X0UtjJC8W_kieOlYcL9NkWJAOAKioP6EYc3H3NfidM_h/exec';
+
+  /* ---------------------------------------------------------------- 도우미 */
+
+  function $(id) { return document.getElementById(id); }
+
+  var formView = $('formView');
+  var doneView = $('doneView');
+  var setupView = $('setupView');
+  var mailForm = $('mailForm');
+  var nicknameEl = $('nickname');
+  var questionEl = $('question');
+  var questionErr = $('questionErr');
+  var questionCount = $('questionCount');
+  var emailEl = $('email');
+  var phoneEl = $('phone');
+  var contactErr = $('contactErr');
+  var notifyBlogEl = $('notifyBlog');
+  var notifyStoryEl = $('notifyStory');
+  var privacyEl = $('privacy');
+  var privacyErr = $('privacyErr');
+  var privacyToggle = $('privacyToggle');
+  var privacyToggleText = $('privacyToggleText');
+  var privacyChev = $('privacyChev');
+  var privacyBody = $('privacyBody');
+  var adsEl = $('ads');
+  var submitBtn = $('submitBtn');
+  var submitLabel = $('submitLabel');
+  var formAlert = $('formAlert');
+  var doneSub = $('doneSub');
+  var writeMoreBtn = $('writeMoreBtn');
+  var backToFormBtn = $('backToFormBtn');
+
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  var MAX_QUESTION = 1000;
+  var submitting = false;
+
+  function trim(v) { return String(v == null ? '' : v).replace(/^\s+|\s+$/g, ''); }
+
+  function hasEndpoint() {
+    var u = trim(ENDPOINT_URL);
+    return u !== '' && /^https?:\/\//i.test(u) && u.indexOf('붙여') === -1 && u.indexOf('YOUR_') === -1;
+  }
+
+  function prefersReducedMotion() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function scrollToEl(el) {
+    if (!el || typeof el.scrollIntoView !== 'function') { return; }
+    try {
+      el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    } catch (e) {
+      el.scrollIntoView();
+    }
+  }
+
+  function showErr(errEl, msg) {
+    if (!errEl) { return; }
+    errEl.textContent = msg;
+    errEl.hidden = false;
+  }
+
+  function hideErr(errEl) {
+    if (!errEl) { return; }
+    errEl.hidden = true;
+    errEl.textContent = '';
+  }
+
+  function setInvalid(input, on) {
+    if (!input) { return; }
+    if (on) { input.setAttribute('aria-invalid', 'true'); }
+    else { input.removeAttribute('aria-invalid'); }
+  }
+
+  function updateCounter() {
+    if (questionCount && questionEl) {
+      questionCount.textContent = questionEl.value.length + ' / ' + MAX_QUESTION;
+    }
+  }
+
+  /* ------------------------------------------------------------ 접이식 안내 */
+
+  privacyToggle.addEventListener('click', function () {
+    var open = privacyToggle.getAttribute('aria-expanded') === 'true';
+    privacyToggle.setAttribute('aria-expanded', open ? 'false' : 'true');
+    privacyBody.hidden = open;
+    privacyToggleText.textContent = open ? '내용 보기' : '내용 접기';
+    privacyChev.textContent = open ? '▾' : '▴';
+  });
+
+  /* -------------------------------------------------------------- 입력 반응 */
+
+  questionEl.addEventListener('input', function () {
+    updateCounter();
+    if (questionErr.hidden === false) {
+      hideErr(questionErr);
+      setInvalid(questionEl, false);
+    }
+  });
+
+  nicknameEl.addEventListener('input', function () {
+    // 닉네임은 선택 항목이라 별도 오류 없음
+  });
+
+  function onContactInput() {
+    if (contactErr.hidden === false) {
+      hideErr(contactErr);
+      setInvalid(emailEl, false);
+      setInvalid(phoneEl, false);
+    }
+  }
+  emailEl.addEventListener('input', onContactInput);
+  phoneEl.addEventListener('input', onContactInput);
+
+  privacyEl.addEventListener('change', function () {
+    if (privacyEl.checked) {
+      hideErr(privacyErr);
+      setInvalid(privacyEl, false);
+    }
+  });
+
+  /* ---------------------------------------------------------------- 검증 */
+
+  function validateForm() {
+    var ok = true;
+    var firstBad = null;
+
+    hideErr(questionErr);
+    hideErr(contactErr);
+    hideErr(privacyErr);
+    hideErr(formAlert);
+    setInvalid(questionEl, false);
+    setInvalid(emailEl, false);
+    setInvalid(phoneEl, false);
+    setInvalid(privacyEl, false);
+
+    var q = trim(questionEl.value);
+    if (q === '') {
+      showErr(questionErr, '질문 내용을 적어 주세요.');
+      setInvalid(questionEl, true);
+      ok = false;
+      firstBad = firstBad || questionEl;
+    } else if (q.length > MAX_QUESTION) {
+      showErr(questionErr, '질문은 ' + MAX_QUESTION + '자 이내로 적어 주세요.');
+      setInvalid(questionEl, true);
+      ok = false;
+      firstBad = firstBad || questionEl;
+    }
+
+    var email = trim(emailEl.value);
+    var phone = trim(phoneEl.value);
+    if (email === '' && phone === '') {
+      showErr(contactErr, '이메일과 휴대폰 번호 중 하나 이상 꼭 적어 주세요.');
+      setInvalid(emailEl, true);
+      setInvalid(phoneEl, true);
+      ok = false;
+      firstBad = firstBad || emailEl;
+    } else {
+      if (email !== '' && !EMAIL_RE.test(email)) {
+        showErr(contactErr, '이메일 주소를 다시 확인해 주세요. (예: salgu@example.com)');
+        setInvalid(emailEl, true);
+        ok = false;
+        firstBad = firstBad || emailEl;
+      }
+      if (phone !== '') {
+        var digits = phone.replace(/[^0-9]/g, '');
+        var phoneCharsOk = /^[0-9+\-()\s]+$/.test(phone);
+        if (!phoneCharsOk || digits.length < 9 || digits.length > 13) {
+          showErr(contactErr, '휴대폰 번호를 다시 확인해 주세요. (예: 010-1234-5678)');
+          setInvalid(phoneEl, true);
+          ok = false;
+          firstBad = firstBad || phoneEl;
+        }
+      }
+    }
+
+    if (!privacyEl.checked) {
+      showErr(privacyErr, '개인정보 수집·이용에 동의해 주세요. (필수)');
+      setInvalid(privacyEl, true);
+      ok = false;
+      firstBad = firstBad || privacyEl;
+    }
+
+    if (!ok && firstBad) {
+      try { firstBad.focus({ preventScroll: false }); } catch (e) { firstBad.focus(); }
+      if (firstBad === privacyEl) { scrollToEl(privacyEl.parentNode); }
+    }
+    return ok;
+  }
+
+  /* ---------------------------------------------------------------- 전송 */
+
+  function buildPayload() {
+    var q = trim(questionEl.value);
+    var nickname = trim(nicknameEl.value) || '익명의 이웃';
+    var email = trim(emailEl.value);
+    var phone = trim(phoneEl.value);
+
+    var notifyLabels = [];
+    if (notifyBlogEl.checked) { notifyLabels.push('살블챌 (블로그 챌린지)'); }
+    if (notifyStoryEl.checked) { notifyLabels.push('살스챌 (인스타/스토리 챌린지)'); }
+
+    return {
+      nickname: nickname,
+      question: q,
+      email: email,
+      phone: phone,
+      privacy: true,
+      ads: !!adsEl.checked,
+      notify_blog: !!notifyBlogEl.checked,
+      notify_story: !!notifyStoryEl.checked,
+      notify: notifyLabels.join(', '),
+      page: 'salgu-mailbox-public',
+      sent_at: new Date().toISOString()
+    };
+  }
+
+  function sendLetter(payload) {
+    return new Promise(function (resolve, reject) {
+      var controller = null;
+      var timer = null;
+      if (typeof AbortController !== 'undefined') {
+        controller = new AbortController();
+        timer = window.setTimeout(function () { controller.abort(); }, 20000);
+      }
+
+      var opts = {
+        method: 'POST',
+        mode: 'no-cors',           /* Apps Script는 CORS 응답을 주지 않아요 → opaque 응답으로 전송만 */
+        body: JSON.stringify(payload) /* 문자열 본문 → text/plain;charset=UTF-8 (프리플라이트 없음) */
+      };
+      if (controller) { opts.signal = controller.signal; }
+
+      fetch(ENDPOINT_URL.trim(), opts).then(function () {
+        if (timer) { window.clearTimeout(timer); }
+        resolve();
+      }).catch(function (err) {
+        if (timer) { window.clearTimeout(timer); }
+        reject(err);
+      });
+    });
+  }
+
+  function setSubmitting(on) {
+    submitting = on;
+    submitBtn.disabled = on;
+    submitBtn.classList.toggle('is-busy', on);
+    submitLabel.textContent = on ? '편지 보내는 중…' : '편지 보내기';
+  }
+
+  function hideViews() {
+    formView.hidden = true;
+    doneView.hidden = true;
+    setupView.hidden = true;
+  }
+
+  function showFormView() {
+    hideViews();
+    formView.hidden = false;
+  }
+
+  function showDoneView(nickname) {
+    hideViews();
+    /* 닉네임은 사용자 입력이므로 innerHTML이 아닌 텍스트 노드로만 붙여요 */
+    doneSub.textContent = '';
+    if (nickname && nickname !== '익명의 이웃') {
+      doneSub.appendChild(document.createTextNode('‘' + nickname + '’ 님, 소중한 질문 고마워요! 살구언니가 확인하고 '));
+    } else {
+      doneSub.appendChild(document.createTextNode('소중한 질문 고마워요! 살구언니가 확인하고 '));
+    }
+    var strong = document.createElement('b');
+    strong.textContent = '답장드릴게요.';
+    doneSub.appendChild(strong);
+    doneView.hidden = false;
+    scrollToEl(doneView);
+  }
+
+  function showSetupView() {
+    hideViews();
+    setupView.hidden = false;
+    scrollToEl(setupView);
+    try { backToFormBtn.focus({ preventScroll: true }); } catch (e) { /* noop */ }
+  }
+
+  mailForm.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (submitting) { return; }
+    if (!validateForm()) { return; }
+
+    if (!hasEndpoint()) {
+      showSetupView();
+      return;
+    }
+
+    var payload = buildPayload();
+    hideErr(formAlert);
+    setSubmitting(true);
+
+    sendLetter(payload).then(function () {
+      setSubmitting(false);
+      showDoneView(payload.nickname);
+    }).catch(function () {
+      setSubmitting(false);
+      showErr(formAlert, '편지를 보내지 못했어요. 인터넷 연결을 확인하시고 다시 한 번 눌러 주세요.');
+      scrollToEl(formAlert);
+    });
+  });
+
+  writeMoreBtn.addEventListener('click', function () {
+    mailForm.reset();
+    updateCounter();
+    hideErr(questionErr);
+    hideErr(contactErr);
+    hideErr(privacyErr);
+    hideErr(formAlert);
+    setInvalid(questionEl, false);
+    setInvalid(emailEl, false);
+    setInvalid(phoneEl, false);
+    setInvalid(privacyEl, false);
+    privacyToggle.setAttribute('aria-expanded', 'false');
+    privacyBody.hidden = true;
+    privacyToggleText.textContent = '내용 보기';
+    privacyChev.textContent = '▾';
+    showFormView();
+    scrollToEl(formView);
+    try { nicknameEl.focus({ preventScroll: true }); } catch (e) { /* noop */ }
+  });
+
+  backToFormBtn.addEventListener('click', function () {
+    showFormView();
+    scrollToEl(formView);
+  });
+
+  /* ------------------------------------------------------------- 첫 로드 */
+
+  updateCounter();
+  // 페이지를 새로 켜면 폼부터 보여줍니다 (히스토리 복원 시 입력값이 남아 있을 수 있음).
+  formView.hidden = false;
+  doneView.hidden = true;
+  setupView.hidden = true;
+})();
+</script>
+</body>
+</html>
