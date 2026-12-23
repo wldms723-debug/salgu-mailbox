@@ -755,6 +755,41 @@ img{ -webkit-user-drag: none; }
   45%{ transform: translateX(-50%) scale(1.08); }
   100%{ transform: translateX(-50%) scale(1); }
 }
+/* v2.7.1 불러오기 실패 안내 + 다시 불러오기 (광장 하단) */
+.plaza-error{
+  position: absolute;
+  left: 50%;
+  bottom: 7.5%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 1.1cqw;
+  padding: .5cqw 1.2cqw .5cqw 2.1cqw;
+  font-size: 2.5cqw;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: .5cqw .5cqw 0 rgba(58, 36, 32, .3);
+  white-space: nowrap;
+}
+.plaza-error-btn{
+  display: inline-flex;
+  align-items: center;
+  padding: .35cqw 1.5cqw;
+  font-size: 2.3cqw;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #1F4E5A;
+  background: #D9F2EE;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  -webkit-tap-highlight-color: transparent;
+}
+.plaza-error-btn:active{ transform: translate(.12cqw, .12cqw); }
 
 /* ------------------------------------------------------------------ 글목록 */
 .view-list{
@@ -1027,6 +1062,10 @@ img{ -webkit-user-drag: none; }
   word-break: keep-all;
 }
 .empty-cta{ min-height: 48px; padding: 8px 22px; font-size: 15px; }
+/* v2.7.1 글목록 불러오는 중 / 불러오기 실패 안내 */
+.list-state{ padding: 30px 12px; }
+.list-state .empty-title{ margin-bottom: 6px; }
+.list-state .empty-sub{ margin-bottom: 14px; }
 .write-fab{
   position: fixed;
   left: 50%;
@@ -2077,6 +2116,11 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
         <span class="pager-label" id="pagerLabel">🔀 자리 섞기</span>
         <span class="pager-count" id="pagerCount">10명 / 전체 10명</span>
       </button>
+      <!-- v2.7.1 불러오기 실패 안내 + 다시 불러오기 -->
+      <div class="plaza-error" id="plazaError" hidden>
+        <span class="plaza-error-msg">잠시 후 다시 열어주세요</span>
+        <button type="button" class="plaza-error-btn" id="plazaRetryBtn">다시 불러오기</button>
+      </div>
       <span class="stage-hint" id="stageHint">이웃을 눌러 질문 보기 · 우체통 ✉ 질문 쓰기</span>
       <!-- v2.7 초미니 조작 힌트 (조이스틱 없이 깔끔한 메타버스 감성) -->
       <div class="move-hint" id="moveHint">
@@ -2105,6 +2149,16 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
       <div class="chips" id="filterChips" role="group" aria-label="주제별 필터"></div>
     </div>
     <div class="card-list" id="cardList"></div>
+    <!-- v2.7.1 불러오는 중 / 불러오기 실패 안내 -->
+    <div class="empty list-state" id="listLoading" hidden>
+      <b class="empty-title">🍑 이웃들 불러오는 중이에요…</b>
+    </div>
+    <div class="empty list-state" id="listError" hidden>
+      <div class="empty-icon" aria-hidden="true">📭</div>
+      <b class="empty-title">잠시 후 다시 열어주세요</b>
+      <p class="empty-sub">질문을 불러오지 못했어요.</p>
+      <button type="button" class="btn primary empty-cta" id="listRetryBtn">다시 불러오기</button>
+    </div>
     <div class="empty" id="emptyState" hidden>
       <div class="empty-zero" id="emptyZero" hidden>
         <div class="empty-icon" aria-hidden="true">📮</div>
@@ -2645,6 +2699,10 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
   var searchTerm = '';
   var currentView = 'plaza';
   var lastAddedId = null;
+  /* v2.7.1 광장 불러오기 상태: 'loading' | 'ready' | 'error'
+     · PREVIEW_MODE이거나 엔드포인트가 없으면 로컬 데이터만 쓰므로 처음부터 'ready'
+     · 라이브에서는 처음에 'loading'으로 시작해 빈 상태 문구가 잠깐이라도 보이지 않게 해요 */
+  var loadState = (PREVIEW_MODE || !hasEndpoint()) ? 'ready' : 'loading';
 
   /* v2.1 페이지·말풍선·걷기 상태 */
   var pageIndex = 0;
@@ -2675,6 +2733,7 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
   var heroTimer = null;
   var heroShownOnce = false;
   var stageHintEl = $('stageHint');
+  var plazaErrorEl = $('plazaError');
   var detailCurrentId = null;
 
   /* v2.7 ✨ 나 — 직접 조종 플레이어 상태 */
@@ -3021,6 +3080,23 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
   /* ---- 하단 `다른 이웃 보기 / 자리 섞기` ---- */
   function updatePager() {
     if (!pagerBtn) return;
+    if (plazaErrorEl) plazaErrorEl.hidden = (loadState !== 'error');
+    pagerBtn.hidden = (loadState === 'error');
+    if (loadState === 'loading') {
+      /* v2.7.1: 불러오는 동안에는 빈 상태 문구 대신 로딩 안내를 보여줘요 */
+      pagerBtn.dataset.mode = 'loading';
+      pagerBtn.disabled = true;
+      pagerLabel.textContent = '🍑 이웃들 불러오는 중이에요…';
+      pagerCount.hidden = true;
+      pagerBtn.setAttribute('aria-label', '이웃들 불러오는 중이에요');
+      if (stageHintEl) stageHintEl.textContent = '우체통 ✉ 질문 쓰기 · 게시판 📋 글목록';
+      return;
+    }
+    if (loadState === 'error') {
+      /* v2.7.1: 실패 안내(#plazaError)는 JS가 hidden을 풀고, 빈 상태 문구는 숨겨요 */
+      if (stageHintEl) stageHintEl.textContent = '우체통 ✉ 질문 쓰기 · 게시판 📋 글목록';
+      return;
+    }
     var total = visitors.length;
     var shown = pageVisitors().length;
     if (total === 0) {
@@ -3505,7 +3581,8 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
     }
   }
   function heroLines() {
-    return visitors.length === 0 ? HERO_LINES_EMPTY : HERO_LINES;
+    /* v2.7.1: 불러오기 성공 후 정말 0개일 때만 빈 상태 대사 */
+    return (visitors.length === 0 && loadState === 'ready') ? HERO_LINES_EMPTY : HERO_LINES;
   }
   function heroBubbleShow() {
     if (!heroEl) return false;
@@ -3553,7 +3630,7 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
         if (currentView !== 'plaza') { showLater(1200); return; }
         if (!heroBubbleShow()) { showLater(800); return; }
         heroShownOnce = true;
-        var empty = (visitors.length === 0);
+        var empty = (visitors.length === 0 && loadState === 'ready');
         var showMs = empty ? rand(1900, 2300) : rand(2800, 3400);
         heroTimer = window.setTimeout(function () {
           heroTimer = null;
@@ -3989,6 +4066,7 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
       var list = pageVisitors();
       return {
         total: visitors.length,
+        loadState: loadState,
         pageIndex: pageIndex,
         pageCount: pageCount(),
         pageSize: PAGE_SIZE,
@@ -4165,6 +4243,8 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
 
   /* ================================================================ 글목록 */
   var cardList = $('cardList');
+  var listLoadingEl = $('listLoading');
+  var listErrorEl = $('listError');
   var emptyState = $('emptyState');
   var emptyZero = $('emptyZero');
   var emptySearch = $('emptySearch');
@@ -4206,15 +4286,18 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
   function renderList() {
     var all = publicQuestions();
     listCount.textContent = all.length;
-    var zero = all.length === 0;
-    if (boardSubLabel) boardSubLabel.textContent = zero ? '아직 도착한 편지가 없어요 📮' : '광장 이웃들이 남긴 공개 질문';
-    if (boardSubNum) boardSubNum.hidden = zero;
-    if (searchWrap) searchWrap.hidden = zero;
-    if (filterChips) filterChips.hidden = zero;
+    var loading = (loadState === 'loading');
+    var failed = (loadState === 'error');
+    var waiting = loading || failed;            /* 불러오는 중 / 실패: 빈 상태가 아님 */
+    var zero = !waiting && all.length === 0;     /* 불러오기 성공 후 정말 0개일 때만 */
+    if (boardSubLabel) boardSubLabel.textContent = loading ? '🍑 이웃들 불러오는 중이에요…' : failed ? '잠시 후 다시 열어주세요' : zero ? '아직 도착한 편지가 없어요 📮' : '광장 이웃들이 남긴 공개 질문';
+    if (boardSubNum) boardSubNum.hidden = zero || waiting;
+    if (searchWrap) searchWrap.hidden = zero || waiting;
+    if (filterChips) filterChips.hidden = zero || waiting;
     var listWriteFab = $('listWriteBtn');
-    if (listWriteFab) listWriteFab.hidden = zero;
+    if (listWriteFab) listWriteFab.hidden = zero || waiting;
     var term = trim(searchTerm).toLowerCase();
-    var shown = all.filter(function (v) {
+    var shown = waiting ? [] : all.filter(function (v) {
       if (filterTag !== '전체' && v.tags.indexOf(filterTag) === -1) return false;
       if (term) {
         var hay = (v.alias + ' ' + v.question + ' ' + v.tags.join(' ') + ' ' + (v.reply || '')).toLowerCase();
@@ -4265,9 +4348,11 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
       cardList.appendChild(card);
     });
 
-    emptyState.hidden = shown.length !== 0;
+    emptyState.hidden = waiting || shown.length !== 0;
     if (emptyZero) emptyZero.hidden = !zero;
-    if (emptySearch) emptySearch.hidden = zero;
+    if (emptySearch) emptySearch.hidden = zero || waiting;
+    if (listLoadingEl) listLoadingEl.hidden = !loading;
+    if (listErrorEl) listErrorEl.hidden = !failed;
   }
 
   if (emptyWriteBtn) emptyWriteBtn.addEventListener('click', function () { openForm(); });
@@ -5518,6 +5603,23 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
       return [];
     }).catch(function () { return null; });
   }
+  /* v2.7.1 [다시 불러오기]: loading으로 전환 → 다시 조회 → 성공(ready)/실패(error) */
+  function retryPlazaLoad() {
+    if (loadState === 'loading') return;
+    loadState = 'loading';
+    updatePager();
+    renderList();
+    fetchPlazaQuestions().then(function (rows) {
+      if (rows === null) {
+        loadState = 'error';
+        updatePager();
+        renderList();
+        return;
+      }
+      loadState = 'ready';
+      loadQuestions(rows);
+    });
+  }
   /* 살구언니 답변 달기/고치기 — 시트에서 답변을 적으면 이 함수로 바로 반영 */
   function setReply(id, reply, at) {
     var v = findVisitor(id);
@@ -6011,6 +6113,10 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
   });
 
   /* ================================================================ 첫 로드 */
+  var plazaRetryBtn = $('plazaRetryBtn');
+  if (plazaRetryBtn) plazaRetryBtn.addEventListener('click', retryPlazaLoad);
+  var listRetryBtn = $('listRetryBtn');
+  if (listRetryBtn) listRetryBtn.addEventListener('click', retryPlazaLoad);
   buildChips();
   buildAvatarUI();
   renderAvatar(false);
@@ -6025,10 +6131,25 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
   heroCycleStart();
   ensureLoop();
   /* 라이브(?live=1)에서는 구글 시트의 광장 공개 질문 + 답변을 불러와요 (미리보기는 로컬만) */
-  if (!PREVIEW_MODE) {
+  if (!PREVIEW_MODE && hasEndpoint()) {
+    loadState = 'loading';
+    updatePager();
+    renderList();
     fetchPlazaQuestions().then(function (rows) {
-      if (rows) loadQuestions(rows);
+      if (rows === null) {
+        loadState = 'error';
+        updatePager();
+        renderList();
+        return;
+      }
+      loadState = 'ready';
+      loadQuestions(rows);
     });
+  } else {
+    /* PREVIEW_MODE이거나 엔드포인트가 없을 때: 로컬 데이터만으로 바로 ready */
+    loadState = 'ready';
+    updatePager();
+    renderList();
   }
 })();
 </script>
