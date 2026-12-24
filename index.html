@@ -32,6 +32,11 @@
      · 마감된 자료 FAQ 고정 안내 — 나무 게시판 맨 위 카드 + 질문 작성 시트 접이식 칩
      · 배너가 생겨도 390×844 한 화면에 광장이 꽉 차도록 stage 폭을 높이에 맞춰 자동 축소
    · v2.7: 직접 조종하는 ✨ 나 플레이어(바닥 탭·방향키/WASD 이동 · 🎨 꾸미기 시트 · 작성 시트와 양방향 아바타 동기화)
+   · v2.7.1: 불러오는 중 / 빈 상태 / 불러오기 실패 + 다시 불러오기 안내
+   · v2.7.2: 공개 질문 전용 개편 — 모든 질문은 항상 광장 공개(publish_plaza: true)로 전송
+     · '광장 공개/비밀 편지' 체크박스 제거 · 개별 회신 대신 광장 게시판 안내
+     · 이메일·휴대폰 번호는 모집(오픈) 알림 신청·광고(혜택·소식) 수신 동의용으로만 사용(선택)
+     · (v2.8 Pretendard 폰트 시안은 work/salgu-plaza-preview/ 별도 — 여기 섞지 않음)
    ========================================================================== */
 
 :root{
@@ -1302,6 +1307,30 @@ img{ -webkit-user-drag: none; }
   color: var(--ink-soft);
 }
 .form-intro b{ color: var(--ink); }
+/* v2.7.2: 광장 공개 질문 전용 안내 카드 */
+.plaza-notice{
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink);
+  background: #FFF4D2;
+  border: 2px dotted var(--ink);
+  border-radius: 8px;
+  box-shadow: 2px 2px 0 rgba(74, 46, 43, .18);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.plaza-notice b{ font-weight: 700; color: var(--ink); }
+.plaza-notice > b{ display: block; margin-bottom: 3px; font-size: 13px; }
+.plaza-notice span{ display: block; color: var(--ink-soft); }
+.plaza-notice span + span{ margin-top: 3px; }
+.plaza-notice span b{ color: var(--ink); }
+/* v2.7.2: 모집 알림·소식 받기(선택) — 이메일·휴대폰 번호는 이 용도로만 */
+.contact-opt .picks{ margin-top: 8px; }
+.contact-opt .contact-grid{ margin-top: 10px; }
+.contact-opt .opt-ads{ margin-top: 12px; }
+.subfield label .opt{ font-weight: 400; color: var(--ink-faint); }
 /* v2.5: 작성 시트 안 '지난 무료 자료' 접이식 FAQ 칩 */
 .sheet-faq{ margin: 0 0 12px; }
 .sheet-faq-btn{
@@ -2207,7 +2236,14 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
 
       <!-- 작성 폼 -->
       <div id="formView">
-        <p class="form-intro">안녕하세요, <b>살구언니</b>예요 🍑 궁금한 점이나 다뤄 줬으면 하는 이야기를 편지처럼 남겨 주세요. <b>광장에 공개</b>를 체크하면 익명 말풍선으로 광장에 뿅! 나타나요.</p>
+        <p class="form-intro">안녕하세요, <b>살구언니</b>예요 🍑 궁금한 점이나 다뤄 줬으면 하는 이야기를 편지처럼 남겨 주세요. 질문을 보내면 <b>익명 말풍선</b>으로 살구 광장에 뿅! 나타나요.</p>
+
+        <!-- v2.7.2: 공개 질문 전용 안내 -->
+        <div class="plaza-notice" id="plazaNotice" role="note">
+          <b>📮 광장 공개 질문 전용 우체통이에요</b>
+          <span>작성한 질문과 답변은 <b>익명으로 살구 광장에 공개</b>되며, <b>별도 개별 회신은 하지 않아요.</b> 답변은 <b>광장 게시판</b>에서 확인해 주세요.</span>
+          <span>광장에는 질문 내용과 답변만 익명으로 보여요. 닉네임·이메일·연락처는 절대 공개되지 않아요.</span>
+        </div>
 
         <!-- v2.5: 마감된 자료 사전 안내 — 접이식 FAQ 칩 (탭하면 위 안내 펼침) -->
         <div class="sheet-faq" id="sheetFaq">
@@ -2231,7 +2267,7 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
             <div class="creator-preview" id="avatarPreview" role="img" aria-label="내 캐릭터 미리보기"></div>
             <div class="creator-info">
               <p class="creator-name" id="avatarName">초코브라운 단발 · 밝은 톤 · 초롱눈 · 코랄 티셔츠 · 소품 없음</p>
-              <p class="creator-desc">광장에 공개하면 <b>이 캐릭터</b>가 새 이웃으로 뿅 등장해요! 마음에 들 때까지 골라 보세요.</p>
+              <p class="creator-desc">질문을 보내면 <b>이 캐릭터</b>가 새 이웃으로 뿅 등장해요! 마음에 들 때까지 골라 보세요.</p>
             </div>
           </div>
           <div class="creator-group">
@@ -2287,36 +2323,10 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
             </div>
           </div>
 
-          <!-- 광장 공개 여부 (신규) -->
-          <div class="field">
-            <label class="check check-plaza">
-              <input type="checkbox" id="publishPlaza" name="publish_plaza">
-              <span class="check-box" aria-hidden="true"></span>
-              <span class="check-text"><b>광장에 질문 공개하기</b><span class="sub">익명 말풍선으로 표시돼요 · 끄면 <b>비밀 편지 💌</b>로만 보여요</span></span>
-            </label>
-            <p class="hint">광장에는 <b>질문 내용만</b> 익명으로 보여요. 닉네임·이메일·연락처는 절대 공개되지 않아요.</p>
-          </div>
-
-          <!-- 답장 받을 연락처 -->
-          <fieldset class="field">
-            <legend class="label">답장 받을 연락처 <span class="tag tag-req">필수</span></legend>
-            <p class="hint" id="contactHint">이메일·휴대폰 번호 중 <b>하나 이상</b> 꼭 적어 주세요. 답장을 개인적으로 드릴 때만 쓰고, 광장에는 공개되지 않아요.</p>
-            <div class="contact-grid">
-              <div class="subfield">
-                <label for="email">이메일</label>
-                <input class="input" id="email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="salgu@example.com" aria-describedby="contactHint contactErr">
-              </div>
-              <div class="subfield">
-                <label for="phone">휴대폰 번호</label>
-                <input class="input" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="010-0000-0000" aria-describedby="contactHint contactErr">
-              </div>
-            </div>
-            <p class="error" id="contactErr" role="alert" hidden></p>
-          </fieldset>
-
-          <!-- 모집 알림 신청 -->
-          <fieldset class="field">
-            <legend class="label">모집 알림 신청 <span class="tag tag-opt">선택</span></legend>
+          <!-- v2.7.2: 모집 알림·소식 받기 (선택) — 이메일·휴대폰 번호는 이 용도로만 써요 -->
+          <fieldset class="field contact-opt" id="notifyFieldset">
+            <legend class="label">모집 알림 · 소식 받기 <span class="tag tag-opt">선택</span></legend>
+            <p class="hint" id="contactHint">여기 적어 주시는 <b>이메일·휴대폰 번호</b>는 답장용이 아니라 <b>모집(오픈) 알림 신청</b>과 <b>광고·이벤트 소식(혜택 안내)</b>을 보내 드릴 때만 써요. 광장에는 공개되지 않고, 아무것도 신청하지 않으시면 <b>비워 두셔도 돼요.</b></p>
             <div class="picks">
               <label class="check">
                 <input type="checkbox" id="notifyBlog" name="notify_blog">
@@ -2329,7 +2339,25 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
                 <span class="check-text"><b>살스챌</b> (인스타/스토리 챌린지)<span class="sub">살스챌 모집이 열리면 알려 드려요</span></span>
               </label>
             </div>
-            <p class="hint">체크하시면 <b>살블챌·살스챌 모집이 열릴 때</b>만 알림을 보내요. 광고·이벤트 안내는 아래 ‘광고·이벤트 정보 수신’에 따로 동의하셔야 보내요.</p>
+            <div class="contact-grid">
+              <div class="subfield">
+                <label for="email">이메일 <span class="opt">(선택)</span></label>
+                <input class="input" id="email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="salgu@example.com" aria-describedby="contactHint contactErr">
+              </div>
+              <div class="subfield">
+                <label for="phone">휴대폰 번호 <span class="opt">(선택)</span></label>
+                <input class="input" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="010-0000-0000" aria-describedby="contactHint contactErr">
+              </div>
+            </div>
+            <p class="error" id="contactErr" role="alert" hidden></p>
+            <div class="opt-ads">
+              <label class="check">
+                <input type="checkbox" id="ads" name="ads">
+                <span class="check-box" aria-hidden="true"></span>
+                <span class="check-text"><b>[선택]</b> 광고·이벤트 정보 수신에 동의해요<span class="sub">살구언니의 혜택·새 소식 안내를 이메일·문자로 받아 볼래요</span></span>
+              </label>
+            </div>
+            <p class="hint">모집 알림이나 소식 수신을 <b>신청하신 경우에만</b> 이메일·휴대폰 번호 중 하나를 적어 주세요. 신청하지 않으시면 질문만 보내셔도 돼요.</p>
           </fieldset>
 
           <!-- 개인정보 수집·이용 동의 (필수) -->
@@ -2346,11 +2374,11 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
               <dl class="policy">
                 <div class="p-row">
                   <dt>수집하는 항목</dt>
-                  <dd>닉네임(선택), 이메일 또는 휴대폰 번호(필수 중 1개), 질문 내용, 광장 공개 여부, 모집 알림 신청 여부</dd>
+                  <dd>닉네임(선택), 질문 내용, 캐릭터, (모집 알림·소식을 신청한 경우에만) 이메일 또는 휴대폰 번호</dd>
                 </div>
                 <div class="p-row">
                   <dt>수집·이용 목적</dt>
-                  <dd>질문에 대한 답장·회신, 살구 광장 공개(공개에 동의한 질문만 익명으로 표시), 살블챌·살스챌 모집 알림 발송</dd>
+                  <dd>질문과 답변의 살구 광장 익명 공개, 살블챌·살스챌 모집(오픈) 알림 발송, 광고·이벤트(혜택·소식) 정보 안내(동의한 경우)</dd>
                 </div>
                 <div class="p-row">
                   <dt>보유 및 이용 기간</dt>
@@ -2358,29 +2386,19 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
                 </div>
                 <div class="p-row">
                   <dt>동의를 거부할 권리</dt>
-                  <dd>동의를 거부하실 수 있지만, 거부하시면 질문 접수와 답장이 어려워요.</dd>
+                  <dd>동의를 거부하실 수 있지만, 거부하시면 질문 접수가 어려워요. 이메일·휴대폰 번호는 알림·소식을 신청하지 않으시면 적지 않아도 돼요.</dd>
                 </div>
               </dl>
-              <p class="policy-note">남겨 주신 내용은 살구언니가 직접 관리하는 비공개 시트에만 저장되고, 제3자에게 제공하지 않아요. 닉네임·이메일·연락처는 광장에 표시되지 않아요.</p>
+              <p class="policy-note">남겨 주신 내용은 살구언니가 직접 관리하는 비공개 시트에만 저장되고, 제3자에게 제공하지 않아요. 질문과 답변은 익명으로 광장에 공개되며, 닉네임·이메일·연락처는 광장에 표시되지 않아요.</p>
             </div>
             <p class="error" id="privacyErr" role="alert" hidden></p>
-          </div>
-
-          <!-- 광고·이벤트 정보 수신 동의 (선택) -->
-          <div class="consent-block">
-            <label class="check">
-              <input type="checkbox" id="ads" name="ads">
-              <span class="check-box" aria-hidden="true"></span>
-              <span class="check-text"><b>[선택]</b> 광고·이벤트 정보 수신에 동의해요<span class="sub">살구언니의 새 소식·이벤트 안내를 받아 볼래요</span></span>
-            </label>
-            <p class="hint">동의하지 않으셔도 질문 접수와 모집 알림 신청은 그대로 돼요. 동의하신 분께만 광고·이벤트 소식을 보내요.</p>
           </div>
 
           <button type="submit" class="submit-btn" id="submitBtn">
             <span class="submit-label" id="submitLabel">편지 보내기</span>
             <span class="submit-emoji" aria-hidden="true">💌</span>
           </button>
-          <p class="form-note" id="formNote">보내기를 누르면 편지가 <b>살구 광장 우체통</b>에 쏙 들어가요.</p>
+          <p class="form-note" id="formNote">보내기를 누르면 질문이 <b>살구 광장</b>에 익명으로 공개돼요. 답변은 <b>광장 게시판</b>에서 확인해 주세요.</p>
           <p class="form-alert" id="formAlert" role="alert" hidden></p>
         </form>
       </div>
@@ -2388,11 +2406,11 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
       <!-- 작성 완료 화면 -->
       <section class="result-card" id="doneView" hidden aria-labelledby="doneTitle">
         <div class="result-emoji" aria-hidden="true">💌</div>
-        <h3 class="result-title" id="doneTitle">편지가 살구 광장 우체통에 쏙!</h3>
+        <h3 class="result-title" id="doneTitle">질문이 살구 광장에 쏙!</h3>
         <p class="result-sub" id="doneSub"></p>
         <div class="result-btns">
           <button type="button" class="btn primary" id="goPlazaBtn">광장에서 보기</button>
-          <button type="button" class="btn" id="writeMoreBtn">편지 하나 더 쓰기</button>
+          <button type="button" class="btn" id="writeMoreBtn">질문 하나 더 쓰기</button>
         </div>
       </section>
 
@@ -5317,7 +5335,6 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
   var privacyChev = $('privacyChev');
   var privacyBody = $('privacyBody');
   var adsEl = $('ads');
-  var publishEl = $('publishPlaza');
   var submitBtn = $('submitBtn');
   var submitLabel = $('submitLabel');
   var formAlert = $('formAlert');
@@ -5372,6 +5389,12 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
   privacyEl.addEventListener('change', function () {
     if (privacyEl.checked) { hideErr(privacyErr); setInvalid(privacyEl, false); }
   });
+  /* v2.7.2: 알림·소식 체크가 모두 풀리면 연락처는 다시 선택 사항 */
+  [notifyBlogEl, notifyStoryEl, adsEl].forEach(function (el) {
+    el.addEventListener('change', function () {
+      if (contactErr.hidden === false) { hideErr(contactErr); setInvalid(emailEl, false); setInvalid(phoneEl, false); }
+    });
+  });
 
   function validateForm() {
     var ok = true;
@@ -5390,8 +5413,10 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
 
     var email = trim(emailEl.value);
     var phone = trim(phoneEl.value);
-    if (email === '' && phone === '') {
-      showErr(contactErr, '이메일과 휴대폰 번호 중 하나 이상 꼭 적어 주세요.');
+    /* v2.7.2: 연락처는 모집 알림·소식(광고) 신청에만 쓰므로, 신청한 경우에만 하나 이상 필수 */
+    var wantsNotify = !!(notifyBlogEl.checked || notifyStoryEl.checked || adsEl.checked);
+    if (wantsNotify && email === '' && phone === '') {
+      showErr(contactErr, '모집 알림·소식을 신청하시면 이메일과 휴대폰 번호 중 하나를 적어 주세요. (신청하지 않으시면 비워 두셔도 돼요.)');
       setInvalid(emailEl, true); setInvalid(phoneEl, true); ok = false; firstBad = firstBad || emailEl;
     } else {
       if (email !== '' && !EMAIL_RE.test(email)) {
@@ -5436,7 +5461,7 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
       notify_blog: !!notifyBlogEl.checked,
       notify_story: !!notifyStoryEl.checked,
       notify: notifyLabels.join(', '),
-      publish_plaza: !!publishEl.checked,
+      publish_plaza: true,   /* v2.7.2: 모든 질문은 항상 광장 공개 */
       avatar: serializeAvatar(avatarState),
       page: 'salgu-plaza',
       preview: PREVIEW_MODE,
@@ -5666,7 +5691,7 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
 
   /* 작성 완료 처리 */
   function handleSuccess(payload) {
-    var added = addVisitorFromQuestion(payload.question, payload.publish_plaza, payload.avatar);
+    var added = addVisitorFromQuestion(payload.question, true, payload.avatar);
     pageIndex = 0;   // 새 이웃은 항상 첫 페이지 맨 앞에
     renderList();
 
@@ -5682,14 +5707,16 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
     }
 
     doneSub.innerHTML = '';
-    if (payload.publish_plaza) {
-      doneSub.appendChild(document.createTextNode('‘' + added.alias + '’으로 광장에 말풍선이 뿅 떴어요! '));
-      var b1 = document.createElement('b'); b1.textContent = '광장에서 확인해 보세요.';
-      doneSub.appendChild(b1);
-    } else {
-      doneSub.appendChild(document.createTextNode('비밀 편지로 살구언니에게만 전달됐어요. 광장에는 ‘비밀 편지 💌’ 말풍선으로 서 있어요. '));
-      var b2 = document.createElement('b'); b2.textContent = '내용은 공개되지 않아요.';
+    doneSub.appendChild(document.createTextNode('‘' + added.alias + '’으로 광장에 말풍선이 뿅 떴어요! '));
+    var b1 = document.createElement('b'); b1.textContent = '답변은 광장 게시판에서 확인해 주세요.';
+    doneSub.appendChild(b1);
+    doneSub.appendChild(document.createElement('br'));
+    doneSub.appendChild(document.createTextNode('작성한 질문과 답변은 익명으로 살구 광장에 공개되며, 별도 개별 회신은 하지 않아요.'));
+    if (payload.notify_blog || payload.notify_story || payload.ads) {
+      doneSub.appendChild(document.createElement('br'));
+      var b2 = document.createElement('b'); b2.textContent = '모집 알림·소식 신청';
       doneSub.appendChild(b2);
+      doneSub.appendChild(document.createTextNode('도 함께 접수됐어요.'));
     }
     formView.hidden = true;
     doneView.hidden = false;
