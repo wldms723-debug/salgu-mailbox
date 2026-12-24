@@ -37,6 +37,9 @@
      · '광장 공개/비밀 편지' 체크박스 제거 · 개별 회신 대신 광장 게시판 안내
      · 이메일·휴대폰 번호는 모집(오픈) 알림 신청·광고(혜택·소식) 수신 동의용으로만 사용(선택)
      · (v2.8 Pretendard 폰트 시안은 work/salgu-plaza-preview/ 별도 — 여기 섞지 않음)
+   · v2.7.3: 로딩 캐시 — 공개 질문·답변을 localStorage(salgu_plaza_cache_v1)에 저장해
+     재방문 시 0ms 즉시 렌더 · 백그라운드 조용히 갱신, 캐시 없는 첫 방문은 로딩 안내 배지
+   · v2.7.4: 질문 작성 창에서 '지난 무료 자료 마감' FAQ 칩·한 줄 링크 제거 (게시판에만 유지)
    ========================================================================== */
 
 :root{
@@ -760,6 +763,59 @@ img{ -webkit-user-drag: none; }
   45%{ transform: translateX(-50%) scale(1.08); }
   100%{ transform: translateX(-50%) scale(1); }
 }
+/* v2.7.3 캐시 없는 첫 방문 로딩 안내 토스트 (광장 하단 · 데이터 도착 시 부드럽게 사라짐) */
+.plaza-loading{
+  position: absolute;
+  left: 50%;
+  top: 23.5%;
+  transform: translateX(-50%);
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 1cqw;
+  padding: .7cqw 2.3cqw .7cqw 1.8cqw;
+  font-size: 2.5cqw;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink);
+  background: #FFFDF6;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: .55cqw .55cqw 0 rgba(58, 36, 32, .32);
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity .3s ease, transform .3s ease;
+  animation: plazaLoadingIn .34s cubic-bezier(.2, 1.3, .4, 1);
+}
+.plaza-loading.is-leaving{
+  opacity: 0;
+  transform: translateX(-50%) translateY(-.8cqw) scale(.96);
+}
+.plaza-loading-peach{ font-size: 3cqw; line-height: 1; }
+.plaza-loading-dots{ display: inline-flex; align-items: center; gap: .5cqw; height: 3cqw; }
+.plaza-loading-dots i{
+  display: block;
+  width: 1.05cqw;
+  height: 1.05cqw;
+  background: #E2574C;
+  border-radius: 50%;
+  animation: plazaLoadingDot 1s ease-in-out infinite;
+}
+.plaza-loading-dots i:nth-child(2){ animation-delay: .16s; background: #FFC857; }
+.plaza-loading-dots i:nth-child(3){ animation-delay: .32s; background: #7FBE6A; }
+@keyframes plazaLoadingDot{
+  0%, 100%{ transform: translateY(0); opacity: .45; }
+  40%{ transform: translateY(-.7cqw); opacity: 1; }
+}
+@keyframes plazaLoadingIn{
+  from{ opacity: 0; transform: translateX(-50%) translateY(-1cqw) scale(.94); }
+  to{ opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce){
+  .plaza-loading{ animation: none; }
+  .plaza-loading-dots i{ animation: none; opacity: 1; }
+}
+
 /* v2.7.1 불러오기 실패 안내 + 다시 불러오기 (광장 하단) */
 .plaza-error{
   position: absolute;
@@ -869,16 +925,6 @@ img{ -webkit-user-drag: none; }
 }
 .board-faq-link:hover{ text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 2px; }
 .board-faq-link:active{ transform: translate(1px, 1px); }
-.sheet-faq-body .faq-link{
-  display: inline-block;
-  margin-top: 5px;
-  font-size: 12px;
-  font-weight: 700;
-  color: #8A4B12;
-  text-decoration: underline;
-  text-decoration-style: dotted;
-  text-underline-offset: 2px;
-}
 .search-wrap{ position: relative; }
 .search-input{
   display: block;
@@ -1331,45 +1377,6 @@ img{ -webkit-user-drag: none; }
 .contact-opt .contact-grid{ margin-top: 10px; }
 .contact-opt .opt-ads{ margin-top: 12px; }
 .subfield label .opt{ font-weight: 400; color: var(--ink-faint); }
-/* v2.5: 작성 시트 안 '지난 무료 자료' 접이식 FAQ 칩 */
-.sheet-faq{ margin: 0 0 12px; }
-.sheet-faq-btn{
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  max-width: 100%;
-  min-height: 38px;
-  padding: 5px 12px;
-  font-size: 12.5px;
-  font-weight: 700;
-  line-height: 1.25;
-  color: var(--ink);
-  text-align: left;
-  background: #FFF4D2;
-  border: 2px dotted var(--ink);
-  border-radius: 999px;
-  box-shadow: 2px 2px 0 rgba(74, 46, 43, .18);
-  -webkit-tap-highlight-color: transparent;
-}
-.sheet-faq-btn[aria-expanded="true"]{ border-style: solid; background: var(--accent-soft); }
-.sheet-faq-btn:active{ transform: translate(1px, 1px); box-shadow: none; }
-.sheet-faq-chev{ flex: none; font-size: 11px; line-height: 1; }
-.sheet-faq-body{
-  margin: 7px 0 0;
-  padding: 10px 11px;
-  font-size: 12.5px;
-  line-height: 1.62;
-  color: var(--ink-soft);
-  background: var(--paper);
-  border: 2px dotted var(--chip-line);
-  border-radius: 8px;
-  animation: faqDrop .16s ease-out;
-}
-.sheet-faq-body p{ margin: 0; word-break: keep-all; overflow-wrap: anywhere; }
-@keyframes faqDrop{
-  0%{ transform: translateY(-4px); opacity: 0; }
-  100%{ transform: translateY(0); opacity: 1; }
-}
 .letter-card{
   position: relative;
   margin: 0;
@@ -2145,6 +2152,12 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
         <span class="pager-label" id="pagerLabel">🔀 자리 섞기</span>
         <span class="pager-count" id="pagerCount">10명 / 전체 10명</span>
       </button>
+      <!-- v2.7.3 캐시 없는 첫 방문 로딩 안내 (데이터 도착 시 부드럽게 사라짐) -->
+      <div class="plaza-loading" id="plazaLoading" role="status" aria-live="polite" hidden>
+        <span class="plaza-loading-peach" aria-hidden="true">🍑</span>
+        <span class="plaza-loading-text">광장 이웃들을 불러오는 중이에요…</span>
+        <span class="plaza-loading-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      </div>
       <!-- v2.7.1 불러오기 실패 안내 + 다시 불러오기 -->
       <div class="plaza-error" id="plazaError" hidden>
         <span class="plaza-error-msg">잠시 후 다시 열어주세요</span>
@@ -2245,17 +2258,7 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
           <span>광장에는 질문 내용과 답변만 익명으로 보여요. 닉네임·이메일·연락처는 절대 공개되지 않아요.</span>
         </div>
 
-        <!-- v2.5: 마감된 자료 사전 안내 — 접이식 FAQ 칩 (탭하면 위 안내 펼침) -->
-        <div class="sheet-faq" id="sheetFaq">
-          <button type="button" class="sheet-faq-btn" id="sheetFaqBtn" aria-expanded="false" aria-controls="sheetFaqBody">
-            <span class="sheet-faq-q"><span aria-hidden="true">📌</span> 지난 무료 자료는 왜 마감됐나요?</span>
-            <span class="sheet-faq-chev" id="sheetFaqChev" aria-hidden="true">▾</span>
-          </button>
-          <div class="sheet-faq-body" id="sheetFaqBody" hidden>
-            <p>무료 배포 기간이 지난 자료는 아쉽게도 마감이에요! 대신 나중에 유료 전자책으로 묶어 공개하거나, 최신 내용으로 업데이트해 다시 나눠 드릴 때도 있으니 모집 알림·새 소식을 놓치지 마세요 🍑</p>
-            <a class="faq-link" href="https://www.latpeed.com/products/QGe9W" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">👉</span> 블로그 자료집 208p 보러 가기</a>
-          </div>
-        </div>
+        <!-- v2.7.4: 작성 창에서 '지난 무료 자료 마감' FAQ 칩·한 줄 링크 제거 (게시판에만 유지) -->
 
         <!-- 내 캐릭터 만들기 (v2.3: 스타듀밸리식 사람 캐릭터) -->
         <section class="creator-card" id="creatorCard" aria-labelledby="creatorTitle">
@@ -2721,6 +2724,12 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
      · PREVIEW_MODE이거나 엔드포인트가 없으면 로컬 데이터만 쓰므로 처음부터 'ready'
      · 라이브에서는 처음에 'loading'으로 시작해 빈 상태 문구가 잠깐이라도 보이지 않게 해요 */
   var loadState = (PREVIEW_MODE || !hasEndpoint()) ? 'ready' : 'loading';
+  /* v2.7.3 로딩 캐시: 화면에 지금 그려진 질문이 어디서 왔는지 ('cache' | 'network' | 'preview' | 'none') */
+  var plazaSource = (PREVIEW_MODE || !hasEndpoint()) ? 'preview' : 'none';
+  var plazaCacheSavedAt = 0;
+  var plazaCacheCount = 0;
+  var plazaRenderSeq = 0;
+  var plazaLoadingHideTimer = null;
 
   /* v2.1 페이지·말풍선·걷기 상태 */
   var pageIndex = 0;
@@ -2752,6 +2761,7 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
   var heroShownOnce = false;
   var stageHintEl = $('stageHint');
   var plazaErrorEl = $('plazaError');
+  var plazaLoadingEl = $('plazaLoading');   /* v2.7.3 첫 방문 로딩 안내 토스트 */
   var detailCurrentId = null;
 
   /* v2.7 ✨ 나 — 직접 조종 플레이어 상태 */
@@ -4085,6 +4095,17 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
       return {
         total: visitors.length,
         loadState: loadState,
+        source: plazaSource,
+        renderSeq: plazaRenderSeq,
+        cache: {
+          key: PLAZA_CACHE_KEY,
+          has: !!(plazaCacheSavedAt || plazaCacheCount),
+          savedAt: plazaCacheSavedAt,
+          count: plazaCacheCount,
+          stored: (function () { try { return !!window.localStorage.getItem(PLAZA_CACHE_KEY); } catch (e) { return false; } })()
+        },
+        loadingBadge: !!(plazaLoadingEl && !plazaLoadingEl.hidden && !plazaLoadingEl.classList.contains('is-leaving')),
+        loadingBadgeLeaving: !!(plazaLoadingEl && !plazaLoadingEl.hidden && plazaLoadingEl.classList.contains('is-leaving')),
         pageIndex: pageIndex,
         pageCount: pageCount(),
         pageSize: PAGE_SIZE,
@@ -4113,13 +4134,16 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
     avatarSvg: function (code) { return HumanAvatarCodec.svg(code); },
     lastPayload: function () { return lastPayload; },
     heroBubble: function (on) { if (on) heroBubbleShow(); else heroBubbleHide(); },
+    /* v2.7.3: 로딩 캐시 훅 */
+    clearCache: clearPlazaCache,
+    readCache: readPlazaCache,
     /* v2.4: 답변·불러오기 훅 */
     setReply: setReply,
     loadQuestions: loadQuestions,
     fetchPlazaQuestions: fetchPlazaQuestions,
     /* v2.5: 배너·FAQ 훅 */
     banner: function () { return { url: BANNER_URL, text: $('bannerText') ? $('bannerText').textContent : '', full: $('bannerText') ? ($('bannerText').parentNode.textContent || '').replace(/\s+/g, ' ').trim() : '' }; },
-    faqOpen: function () { return !!(sheetFaqBtn && sheetFaqBtn.getAttribute('aria-expanded') === 'true' && sheetFaqBody && !sheetFaqBody.hidden); },
+    faqOpen: function () { return false; },   /* v2.7.4: 작성 창 FAQ 칩 제거 */
     /* v2.6: 살구 상점·알림 센터 훅 */
     openShop: function () { openShop(); },
     closeShop: function () { closeShop(); },
@@ -5361,21 +5385,8 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
     privacyChev.textContent = open ? '▾' : '▴';
   });
 
-  /* v2.5: 작성 시트 안 '지난 무료 자료' 접이식 FAQ 칩 */
-  var sheetFaqBtn = $('sheetFaqBtn');
-  var sheetFaqBody = $('sheetFaqBody');
-  var sheetFaqChev = $('sheetFaqChev');
-  function setSheetFaq(open) {
-    if (!sheetFaqBtn) return;
-    sheetFaqBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    sheetFaqBody.hidden = !open;
-    sheetFaqChev.textContent = open ? '▴' : '▾';
-  }
-  if (sheetFaqBtn) {
-    sheetFaqBtn.addEventListener('click', function () {
-      setSheetFaq(sheetFaqBtn.getAttribute('aria-expanded') !== 'true');
-    });
-  }
+  /* v2.5: 작성 시트 안 '지난 무료 자료' 접이식 FAQ 칩 — v2.7.4에서 제거 (게시판에만 유지) */
+  function setSheetFaq() {}
 
   questionEl.addEventListener('input', function () {
     updateCounter();
@@ -5592,17 +5603,13 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
     return v;
   }
   /* 시트/서버에서 받은 행 배열을 광장 질문으로 반영 (공개 질문만 광장에 세워요) */
-  function loadQuestions(rows) {
-    if (!Array.isArray(rows)) return 0;
-    var mapped = [];
-    rows.forEach(function (r, i) {
-      var v = mapSheetRow(r, i);
-      if (v) mapped.push(v);
-    });
-    visitors = mapped.filter(function (v) { return !v.isPrivate; });
+  /* 방문객 목록을 통째로 갈아끼우고 광장·게시판을 다시 그려요 */
+  function setVisitors(list) {
+    visitors = list;
     uid = Math.max(uid, visitors.length);
     activeBubbleIds = [];
     clearPin();
+    plazaRenderSeq++;
     renderVisitors({ respawn: true, resetBubbles: true });
     renderList();
     updatePager();
@@ -5610,6 +5617,20 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
     lastFrame = 0;
     ensureLoop();
     return visitors.length;
+  }
+  function loadQuestions(rows) {
+    if (!Array.isArray(rows)) return 0;
+    var mapped = [];
+    rows.forEach(function (r, i) {
+      var v = mapSheetRow(r, i);
+      if (v) mapped.push(v);
+    });
+    var n = setVisitors(mapped.filter(function (v) { return !v.isPrivate; }));
+    /* v2.7.3: 성공적으로 받은 공개 질문·답변을 캐시에 저장해요 (PREVIEW_MODE 제외) */
+    var items = itemsFromVisitors(visitors);
+    plazaLastSig = itemsSignature(items);
+    if (!PREVIEW_MODE) writePlazaCache(items);
+    return n;
   }
   /* 광장 공개 질문 + 답변 불러오기 (GET ?action=list) — PREVIEW_MODE에서는 요청하지 않음 */
   function fetchPlazaQuestions() {
@@ -5628,21 +5649,209 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
       return [];
     }).catch(function () { return null; });
   }
+  /* ================================================================ v2.7.3 로딩 캐시 (즉시 렌더)
+     · 공개 질문·답변(이미 광장에 보여 주는 내용)만 localStorage 'salgu_plaza_cache_v1'에 저장해요.
+       닉네임·이메일·연락처 같은 개인정보는 넣지 않아요 (광장에 그려지는 공개 항목만 발췌).
+     · 재방문: 캐시로 0ms 즉시 광장을 그리고, 뒤에서 최신 목록을 받아 바뀐 게 있으면 조용히 갱신해요.
+     · 첫 방문: 캐시가 없으면 로딩 안내 배지를 띄우고, 도착하면 부드럽게 지워요. */
+  var PLAZA_CACHE_KEY = 'salgu_plaza_cache_v1';
+  var PLAZA_CACHE_VERSION = 1;
+  var plazaLastSig = '';
+
+  function itemsFromRows(rows) {
+    var out = [];
+    if (!Array.isArray(rows)) return out;
+    rows.forEach(function (r, i) {
+      var v = mapSheetRow(r, i);
+      if (!v || v.isPrivate) return;
+      out.push({
+        i: i,
+        alias: v.alias,
+        avatar: v.avatar || '',
+        tags: v.tags.slice(),
+        question: v.question,
+        reply: v.reply || '',
+        repliedAt: v.repliedAt || '',
+        addedAt: v.addedAt
+      });
+    });
+    return out;
+  }
+  function itemsFromVisitors(list) {
+    return (list || []).filter(function (v) { return v && !v.isPrivate; }).map(function (v, idx) {
+      var i = (typeof v.seedIndex === 'number' && v.seedIndex >= 2000) ? (v.seedIndex - 2000) : idx;
+      return {
+        i: i,
+        alias: v.alias,
+        avatar: v.avatar || '',
+        tags: (v.tags || []).slice(),
+        question: v.question,
+        reply: v.reply || '',
+        repliedAt: v.repliedAt || '',
+        addedAt: v.addedAt
+      };
+    });
+  }
+  function itemsSignature(items) { return JSON.stringify(items); }
+
+  function readPlazaCache() {
+    try {
+      var raw = window.localStorage.getItem(PLAZA_CACHE_KEY);
+      if (!raw) return null;
+      var obj = JSON.parse(raw);
+      if (!obj || obj.v !== PLAZA_CACHE_VERSION || !Array.isArray(obj.items) || !obj.items.length) return null;
+      return obj;
+    } catch (e) { return null; }
+  }
+  function writePlazaCache(items) {
+    try {
+      var savedAt = Date.now();
+      window.localStorage.setItem(PLAZA_CACHE_KEY, JSON.stringify({ v: PLAZA_CACHE_VERSION, savedAt: savedAt, items: items }));
+      plazaCacheSavedAt = savedAt;
+      plazaCacheCount = items.length;
+      return true;
+    } catch (e) { return false; }
+  }
+  function clearPlazaCache() {
+    try { window.localStorage.removeItem(PLAZA_CACHE_KEY); } catch (e) {}
+    plazaCacheSavedAt = 0;
+    plazaCacheCount = 0;
+  }
+  /* 캐시 항목 1개 → 광장 방문객 (mapSheetRow와 같은 id 규칙을 써서 서버 갱신 때 같은 이웃으로 이어져요) */
+  function visitorFromCacheItem(item, idx) {
+    if (!item) return null;
+    var q = trim(item.question);
+    if (!q) return null;
+    var i = (typeof item.i === 'number' && isFinite(item.i)) ? item.i : idx;
+    var avatarRaw = trim(item.avatar);
+    var cfg = avatarRaw ? parseAvatar(avatarRaw) : null;
+    var alias = trim(item.alias) || (cfg ? HumanAvatarCodec.aliasFor(cfg) : '익명의 이웃');
+    var v = {
+      id: 's' + (i + 1) + '_' + hashStr(q + '|' + alias),
+      seedIndex: 2000 + i,
+      alias: alias,
+      sprite: cfg ? cfg.hair : 'bunny',
+      avatar: cfg ? serializeAvatar(cfg) : null,
+      tags: (Array.isArray(item.tags) && item.tags.length) ? item.tags.slice() : ['질문'],
+      question: q,
+      bubble: makeBubble(q),
+      isPrivate: false,
+      reply: trim(item.reply),
+      repliedAt: trim(item.repliedAt),
+      added: true,
+      addedAt: (typeof item.addedAt === 'number' && isFinite(item.addedAt)) ? item.addedAt : (Date.now() - i * 1000),
+      isNew: false
+    };
+    var w = newWalkState();
+    for (var k in w) { v[k] = w[k]; }
+    return v;
+  }
+  function applyCacheItems(items) {
+    var list = [];
+    items.forEach(function (it, idx) {
+      var v = visitorFromCacheItem(it, idx);
+      if (v) list.push(v);
+    });
+    return setVisitors(list);
+  }
+
+  /* v2.7.3 첫 방문 로딩 안내 배지 보이기 / 부드럽게 숨기기 */
+  function showPlazaLoading() {
+    if (!plazaLoadingEl) return;
+    if (plazaLoadingHideTimer) { window.clearTimeout(plazaLoadingHideTimer); plazaLoadingHideTimer = null; }
+    plazaLoadingEl.classList.remove('is-leaving');
+    plazaLoadingEl.hidden = false;
+  }
+  function hidePlazaLoading(instant) {
+    if (!plazaLoadingEl || plazaLoadingEl.hidden) return;
+    if (plazaLoadingHideTimer) { window.clearTimeout(plazaLoadingHideTimer); plazaLoadingHideTimer = null; }
+    if (instant || prefersReducedMotion()) {
+      plazaLoadingEl.classList.remove('is-leaving');
+      plazaLoadingEl.hidden = true;
+      return;
+    }
+    plazaLoadingEl.classList.add('is-leaving');
+    plazaLoadingHideTimer = window.setTimeout(function () {
+      plazaLoadingEl.classList.remove('is-leaving');
+      plazaLoadingEl.hidden = true;
+      plazaLoadingHideTimer = null;
+    }, 330);
+  }
+
+  /* ?action=list 결과 반영 + 로딩 상태 마무리 */
+  function finishPlazaFetch(rows, opts) {
+    opts = opts || {};
+    if (rows === null) {
+      hidePlazaLoading();
+      if (opts.hadCache) {
+        /* 캐시를 이미 보여 주고 있으면 그대로 유지(깜박임 없이). 다음 방문에 다시 시도해요. */
+        loadState = 'ready';
+        updatePager();
+        renderList();
+        return;
+      }
+      loadState = 'error';
+      updatePager();
+      renderList();
+      return;
+    }
+    var items = itemsFromRows(rows);
+    var sig = itemsSignature(items);
+    hidePlazaLoading();
+    loadState = 'ready';
+    if (opts.hadCache && sig === plazaLastSig) {
+      /* 캐시와 같은 내용: 다시 그리지 않고 조용히 유지 (깜박임 없음) */
+      writePlazaCache(items);
+      return;
+    }
+    loadQuestions(rows);
+  }
+
   /* v2.7.1 [다시 불러오기]: loading으로 전환 → 다시 조회 → 성공(ready)/실패(error) */
   function retryPlazaLoad() {
     if (loadState === 'loading') return;
     loadState = 'loading';
     updatePager();
     renderList();
+    showPlazaLoading();
     fetchPlazaQuestions().then(function (rows) {
-      if (rows === null) {
-        loadState = 'error';
-        updatePager();
-        renderList();
-        return;
-      }
+      if (rows !== null) plazaSource = 'network';
+      finishPlazaFetch(rows, { hadCache: false });
+    });
+  }
+
+  /* v2.7.3 첫 로드: 캐시가 있으면 즉시 렌더 → 백그라운드 갱신, 없으면 로딩 배지 → 서버 응답 */
+  function startPlazaLoad() {
+    if (PREVIEW_MODE || !hasEndpoint()) {
       loadState = 'ready';
-      loadQuestions(rows);
+      plazaSource = 'preview';
+      hidePlazaLoading(true);
+      updatePager();
+      renderList();
+      return;
+    }
+    var cached = readPlazaCache();
+    if (cached) {
+      plazaSource = 'cache';
+      plazaCacheSavedAt = cached.savedAt || 0;
+      plazaCacheCount = cached.items.length;
+      plazaLastSig = itemsSignature(cached.items);
+      loadState = 'ready';
+      applyCacheItems(cached.items);
+      fetchPlazaQuestions().then(function (rows) {
+        if (rows !== null) plazaSource = 'network';
+        finishPlazaFetch(rows, { hadCache: true });
+      });
+      return;
+    }
+    loadState = 'loading';
+    plazaSource = 'none';
+    updatePager();
+    renderList();
+    showPlazaLoading();
+    fetchPlazaQuestions().then(function (rows) {
+      if (rows !== null) plazaSource = 'network';
+      finishPlazaFetch(rows, { hadCache: false });
     });
   }
   /* 살구언니 답변 달기/고치기 — 시트에서 답변을 적으면 이 함수로 바로 반영 */
@@ -6157,27 +6366,9 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
   updateCounter();
   heroCycleStart();
   ensureLoop();
-  /* 라이브(?live=1)에서는 구글 시트의 광장 공개 질문 + 답변을 불러와요 (미리보기는 로컬만) */
-  if (!PREVIEW_MODE && hasEndpoint()) {
-    loadState = 'loading';
-    updatePager();
-    renderList();
-    fetchPlazaQuestions().then(function (rows) {
-      if (rows === null) {
-        loadState = 'error';
-        updatePager();
-        renderList();
-        return;
-      }
-      loadState = 'ready';
-      loadQuestions(rows);
-    });
-  } else {
-    /* PREVIEW_MODE이거나 엔드포인트가 없을 때: 로컬 데이터만으로 바로 ready */
-    loadState = 'ready';
-    updatePager();
-    renderList();
-  }
+  /* 라이브(?live=1)에서는 구글 시트의 광장 공개 질문 + 답변을 불러와요 (미리보기는 로컬만)
+     v2.7.3: 캐시가 있으면 0ms 즉시 렌더 후 백그라운드 갱신, 없으면 로딩 안내 배지 → 도착 시 반영 */
+  startPlazaLoad();
 })();
 </script>
 </body>
