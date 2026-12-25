@@ -40,6 +40,8 @@
    · v2.7.3: 로딩 캐시 — 공개 질문·답변을 localStorage(salgu_plaza_cache_v1)에 저장해
      재방문 시 0ms 즉시 렌더 · 백그라운드 조용히 갱신, 캐시 없는 첫 방문은 로딩 안내 배지
    · v2.7.4: 질문 작성 창에서 '지난 무료 자료 마감' FAQ 칩·한 줄 링크 제거 (게시판에만 유지)
+   · v2.7.5: 자주 묻는 질문 7개 게시판 맨 위 우선 정렬 — 질문 본문 핵심 구절 매칭(행 번호 무관)
+     · 상단 7개 카드에 은은한 '자주 묻는 질문' 배지 · 나머지는 기존 최신순 그대로
    ========================================================================== */
 
 :root{
@@ -1052,6 +1054,21 @@ img{ -webkit-user-drag: none; }
   background: #FFE2A8;
   border: 1.5px solid #D69A3E;
   border-radius: 999px;
+  white-space: nowrap;
+}
+/* v2.7.5: 자주 묻는 질문(게시판 상단 우선 정렬) 은은한 웜톤 배지 */
+.q-faq-row{ display: flex; margin: 0 0 7px; }
+.q-faq-badge{
+  display: inline-block;
+  padding: 1px 7px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #B2583A;
+  background: #FFEBD8;
+  border: 1.5px solid #EFB590;
+  border-radius: 999px;
+  letter-spacing: .01em;
   white-space: nowrap;
 }
 .q-reply{
@@ -4178,6 +4195,10 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
       return visitors.map(function (v) {
         return { id: v.id, alias: v.alias, question: v.question, reply: v.reply || '', repliedAt: v.repliedAt || '', isPrivate: !!v.isPrivate, avatar: v.avatar || null };
       });
+    },
+    /* v2.7.5: 게시판 우선 정렬 확인용 */
+    boardOrder: function () {
+      return boardQuestions().map(function (v) { return { question: v.question, rank: faqRank(v) }; });
     }
   };
 
@@ -4325,8 +4346,48 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
       });
   }
 
-  function renderList() {
+  /* ================================================================ v2.7.5 자주 묻는 질문 우선 정렬
+     · 게시판 맨 위에 먼저 보여 줄 질문 7개를 정해진 순서대로 올려요.
+     · 시트 행 번호·닉네임이 바뀌어도 깨지지 않게 질문 본문의 핵심 구절로 찾아요.
+     · 나머지 질문(테스트 글 포함)은 기존 최신순 그대로 뒤에 이어져요. */
+  var FAQ_PRIORITY_PHRASES = [
+    '인스타 다음 모집 언제 해요',
+    '웨딩패키지 구입해서',
+    '완벽한 걸 원해서 시작을 못',
+    '어떤 주제를 어떻게 올려야',
+    '조회수가 안 나오고',
+    '블로그랑 인스타 둘 다',
+    '팔로워 만 명까지'
+  ];
+  var FAQ_BADGE_TEXT = '자주 묻는 질문';
+  function normalizeFaqText(s) {
+    return String(s || '').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
+  }
+  var FAQ_PRIORITY_NORM = FAQ_PRIORITY_PHRASES.map(normalizeFaqText);
+  /* 우선 정렬 대상이면 0부터의 순위, 아니면 -1 */
+  function faqRank(v) {
+    var hay = normalizeFaqText(v && v.question);
+    if (!hay) return -1;
+    for (var i = 0; i < FAQ_PRIORITY_NORM.length; i++) {
+      if (hay.indexOf(FAQ_PRIORITY_NORM[i]) !== -1) return i;
+    }
+    return -1;
+  }
+  function boardQuestions() {
     var all = publicQuestions();
+    var top = [];
+    var rest = [];
+    all.forEach(function (v, idx) {
+      var rank = faqRank(v);
+      if (rank >= 0) top.push({ v: v, rank: rank, idx: idx });
+      else rest.push(v);
+    });
+    top.sort(function (a, b) { return (a.rank - b.rank) || (a.idx - b.idx); });
+    return top.map(function (t) { return t.v; }).concat(rest);
+  }
+
+  function renderList() {
+    var all = boardQuestions();
     listCount.textContent = all.length;
     var loading = (loadState === 'loading');
     var failed = (loadState === 'error');
@@ -4350,8 +4411,9 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
 
     cardList.innerHTML = '';
     shown.forEach(function (v) {
+      var rank = faqRank(v);
       var card = document.createElement('article');
-      card.className = 'q-card' + (v.reply ? ' has-reply' : '');
+      card.className = 'q-card' + (v.reply ? ' has-reply' : '') + (rank >= 0 ? ' is-faq' : '');
       card.tabIndex = 0;
       card.setAttribute('role', 'button');
       card.setAttribute('aria-label', v.alias + '의 질문 보기' + (v.reply ? ' (답변 완료)' : ''));
@@ -4372,6 +4434,12 @@ textarea.input{ min-height: 124px; line-height: 1.65; resize: vertical; }
       });
       top.appendChild(tg);
 
+      if (rank >= 0) {
+        var frow = document.createElement('div'); frow.className = 'q-faq-row';
+        var fb = document.createElement('span'); fb.className = 'q-faq-badge'; fb.textContent = FAQ_BADGE_TEXT;
+        frow.appendChild(fb);
+        card.appendChild(frow);
+      }
       var p = document.createElement('p'); p.className = 'q-text'; p.textContent = v.question;
       card.appendChild(top); card.appendChild(p);
       /* v2.4: 살구언니 답장 미리보기 */
